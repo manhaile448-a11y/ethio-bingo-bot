@@ -165,7 +165,75 @@
             const ranges = [[1,15], [16,30], [31,45], [46,60], [61,75]];
             let seed = cartelaId * 997;
             const cols = ranges.map(([min, max]) => {
-                let nums = [];
+                
+                        let nums = [];
+                while (nums.length < 5) {
+                    seed = (seed * 9301 + 49297) % 233280;
+                    let r = min + Math.floor((seed / 233280) * (max - min + 1));
+                    if (!nums.includes(r)) nums.push(r);
+                }
+                return nums;
+            });
+            for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 5; c++) {
+                    const cell = document.createElement('div');
+                    if (r === 2 && c === 2) {
+                        cell.className = 'm-cell free';
+                        cell.innerText = 'FREE';
+                    } else {
+                        cell.className = 'm-cell';
+                        cell.innerText = cols[c][r];
+                        cell.onclick = function() { this.classList.toggle('marked'); };
+                    }
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function getLetter(n) {
+            if (n <= 15) return 'B';
+            if (n <= 30) return 'I';
+            if (n <= 45) return 'N';
+            if (n <= 60) return 'G';
+            return 'O';
+        }
+
+        function callNumber() {
+            if (allNumbers.length === 0) return;
+            const randIdx = Math.floor(Math.random() * allNumbers.length);
+            const num = allNumbers.splice(randIdx, 1)[0];
+            calledNumbers.push(num);
+            const label = getLetter(num) + '-' + num;
+            document.getElementById('currentNum').innerText = label;
+            document.getElementById('countText').innerText = `${calledNumbers.length} / 75`;
+            if (soundOn && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(label);
+                u.lang = 'en-US';
+                window.speechSynthesis.speak(u);
+            }
+        }
+
+        function toggleAuto() {
+            const btn = document.getElementById('autoBtn');
+            if (autoInterval) {
+                clearInterval(autoInterval);
+                autoInterval = null;
+                btn.innerText = 'Auto Off';
+                btn.classList.remove('active');
+            } else {
+                callNumber();
+                autoInterval = setInterval(callNumber, 3500);
+                btn.innerText = 'Auto On';
+                btn.classList.add('active');
+            }
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            document.getElementById('soundBtn').innerText = soundOn ? 'ድምጽ: On' : 'ድምጽ: Off';
+        }
+
         function sendPayment() {
             const phone = document.getElementById('playerPhone').value.trim();
             const tx = document.getElementById('txRef').value.trim();
@@ -173,7 +241,6 @@
             if (!phone || !tx) { alert('እባክዎ ስልክ እና Transaction ID ያስገቡ!'); return; }
             const msg = `💰 አዲስ የቢንጎ ክፍያ!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎟 ካርቴላ: #${chosen}`;
             
-            // የAPI አድራሻው እዚህ መስመር ላይ ነው ያለው 👇
             fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -186,3 +253,6 @@
     </script>
 </body>
 </html>
+
+        
+  
