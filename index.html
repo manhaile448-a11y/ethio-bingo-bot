@@ -55,15 +55,15 @@
 </head>
 <body>
     
-               // ከቴሌግራም ቁልፍ የተመረጠውን ክፍል (10 ብር ወይም 50 ብር) በራሱ ይቀበላል
-        const urlParams = new URLSearchParams(window.location.search);
-        const roomParam = urlParams.get('room');
-        if (roomParam) {
-            document.querySelector('.stat-box.vip .stat-val').innerText = roomParam + ' ብር';
-        }
+              
+        
+        
+        
+            
+       
 
         
-    </div>
+    
 
     <div class="top-bar">
         <div class="stat-box vip"><div class="stat-label">ROOM</div><div class="stat-val">VIP 💰</div></div>
@@ -106,7 +106,12 @@
         </div>
     </div>
 
-    <script>
+    <script>        const urlParams = new URLSearchParams(window.location.search);
+        const roomParam = urlParams.get('room');
+        if (roomParam) {
+            document.querySelector('.stat-box.vip .stat-val').innerText = roomParam + ' ብር';
+        }
+
         const BOT_TOKEN = "9256786879:AAHqSL-zfSDr2iA3jPq7yo7Op3o9MvziUc0";
         const ADMIN_CHAT_ID = "8367755342";
         const ADMIN_TELEBIRR = "0945846329";
