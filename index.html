@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoodBingo</title>
-    <script src="https://telegram.org"></script>
+    <script src="https://telegram.org"></script>)።
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
         body { background-color: #0f172a; color: #f8fafc; padding: 12px; display: flex; flex-direction: column; align-items: center; }
@@ -166,3 +166,23 @@
             let seed = cartelaId * 997;
             const cols = ranges.map(([min, max]) => {
                 let nums = [];
+        function sendPayment() {
+            const phone = document.getElementById('playerPhone').value.trim();
+            const tx = document.getElementById('txRef').value.trim();
+            const chosen = selectedSlots.filter(x => x !== null).join(', ') || 'አልተመረጠም';
+            if (!phone || !tx) { alert('እባክዎ ስልክ እና Transaction ID ያስገቡ!'); return; }
+            const msg = `💰 አዲስ የቢንጎ ክፍያ!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎟 ካርቴላ: #${chosen}`;
+            
+            // የAPI አድራሻው እዚህ መስመር ላይ ነው ያለው 👇
+            fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: msg })
+            }).then(() => {
+                alert('ክፍያዎ ተልኳል! Admin ሲያረጋግጥ ይጀምራል።');
+                document.getElementById('payModal').style.display = 'none';
+            }).catch(() => alert('ስህተት ተፈጥሯል፣ እንደገና ይሞክሩ።'));
+        }
+    </script>
+</body>
+</html>
