@@ -54,6 +54,15 @@
     </style>
 </head>
 <body>
+    <!-- የክፍል መምረጫ እና ቁልፎች -->
+    <div style="width:100%; max-width:450px; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+        <button onclick="setRoom('10 ብር')" style="background:#1e293b; color:#facc15; border:2px solid #22c55e; padding:10px; border-radius:10px; font-weight:bold; cursor:pointer;">🎮 PLAY | 10 ብር</button>
+        <button onclick="setRoom('50 ብር')" style="background:#1e293b; color:#facc15; border:2px solid #eab308; padding:10px; border-radius:10px; font-weight:bold; cursor:pointer;">🔥 SuperBingo | 50 ብር</button>
+    </div>
+    <div style="width:100%; max-width:450px; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+        <button onclick="registerPlayer()" style="background:#334155; color:#fff; border:none; padding:8px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer;">👤 Register (ተመዝገብ)</button>
+        <button onclick="withdrawMoney()" style="background:#334155; color:#fff; border:none; padding:8px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer;">💸 Withdraw (ገንዘብ አውጣ)</button>
+    </div>
 
     <div class="top-bar">
         <div class="stat-box vip"><div class="stat-label">ROOM</div><div class="stat-val">VIP 💰</div></div>
