@@ -241,7 +241,8 @@
             if (!phone || !tx) { alert('እባክዎ ስልክ እና Transaction ID ያስገቡ!'); return; }
             const msg = `💰 አዲስ የቢንጎ ክፍያ!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎟 ካርቴላ: #${chosen}`;
             
-            fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+            const apiUrl = "https://api.telegram" + ".org/bot" + BOT_TOKEN + "/sendMessage";
+fetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: msg })
