@@ -333,6 +333,238 @@
                     }
                 }
             });
+            calledRef = db.ref('rooms/' + currentRoom + '/calledNumbers');
+            calledRef.on('value', (snap) => {
+                const nums = snap.val() || [];
+                currentCalledList = nums;
+                const liveEl = document.getElementById('liveNumber');
+                const recentEl = document.getElementById('recentNumbers');
+                if (nums.length === 0) {
+                    liveEl.innerText = '--';
+                    recentEl.innerText = 'ጨዋታው እስኪጀምር ይጠብቁ...';
+                    return;
+                }
+                const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
+                const last = nums[nums.length - 1];
+                liveEl.innerText = getL(last) + '-' + last;
+                speakNumber(getL(last) + ' ' + last);
+
+                const lastFive = nums.slice(-6, -1).reverse().map(n => getL(n) + n);
+                recentEl.innerText = lastFive.length ? 'ቀድመው የወጡ: ' + lastFive.join(', ') : '';
+            });
+        }
+
+        function seededRandom(seed) {
+            let x = Math.sin(seed++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function generateBoardForCartela(cartelaNum) {
+            const titleEl = document.getElementById('cartelaTitle');
+            if (titleEl) titleEl.innerText = '🎟 የእርስዎ ካርቴላ #' + cartelaNum;
+
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            const letters = ['B', 'I', 'N', 'G', 'O'];
+
+            letters.forEach(l => {
+                const div = document.createElement('div');
+                div.className = 'header';
+                div.innerText = l;
+                board.appendChild(div);
+            });
+
+            let seed = cartelaNum * 997;
+            const ranges = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]];
+            let cols = ranges.map(([min, max]) => {
+                let nums = [];
+                while (nums.length < 5) {
+                    seed++;
+                    let r = Math.floor(seededRandom(seed) * (max - min + 1)) + min;
+                    if (!nums.includes(r)) nums.push(r);
+                }
+                return nums;
+            });
+
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (row === 2 && col === 2) {
+                        cell.innerText = 'FREE';
+                        cell.classList.add('free', 'marked');
+                    } else {
+                        cell.innerText = cols[col][row];
+                        cell.onclick = () => cell.classList.toggle('marked');
+                    }
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        async function buyWithBalance() {
+            if (selectedCartelas.length === 0) {
+                alert('እባክዎ መጀመሪያ ቢያንስ አንድ ካርቴላ (1-400) ይምረጡ!');
+                return;
+            }
+            const totalCost = selectedCartelas.length * TICKET_PRICE;
+            if (currentWalletBalance < totalCost) {
+                alert('❌ በቂ ቀሪ ሂሳብ የለዎትም! የሚያስፈልገው ' + totalCost + ' ብር ነው። እባክዎ መጀመሪያ ዲፖዚት ያድርጉ።');
+                return;
+            }
+            if (!confirm(selectedCartelas.length + ' ካርቴላ በ ' + totalCost + ' ብር ከቀሪ ሂሳብዎ ላይ መግዛት ይፈልጋሉ?')) return;
+
+            const userName = currentUser ? currentUser.first_name + ' (@' + (currentUser.username || 'NoUsername') + ')' : 'ያልታወቀ ተጫዋች';
+
+            try {
+                await db.ref('users/' + currentUserId + '/balance').transaction((bal) => {
+                    return (Number(bal) || 0) - totalCost;
+                });
+
+                const updates = {};
+                selectedCartelas.forEach(c => {
+                    updates['rooms/' + currentRoom + '/bookedCartelas/' + c] = {
+                        userId: currentUserId,
+                        userName: userName,
+                        status: 'approved'
+                    };
+                });
+                await db.ref().update(updates);
+
+                alert('✅ በተሳካ ሁኔታ ተገዝቷል! ካርቴላ ቁጥር: ' + selectedCartelas.join(', '));
+                selectedCartelas = [];
+            } catch (err) {
+                alert('❌ ስህተት: ' + err.message);
+            }
+        }
+
+        function openPayModal() { document.getElementById('payModal').style.display = 'flex'; }
+        function closePayModal() { document.getElementById('payModal').style.display = 'none'; }
+        function openWithdrawModal() { document.getElementById('withdrawModal').style.display = 'flex'; }
+        function closeWithdrawModal() { document.getElementById('withdrawModal').style.display = 'none'; }
+
+        async function sendPayment() {
+            const amount = Number(document.getElementById('depositAmount').value);
+            const phone = document.getElementById('userPhone').value.trim();
+            const tx = document.getElementById('txId').value.trim();
+            const btn = document.getElementById('submitPayBtn');
+
+            if (!amount || amount <= 0 || !phone || !tx) {
+                alert('እባክዎ የብር መጠን፣ ስልክ ቁጥር እና Transaction ID በትክክል ያስገቡ!');
+                return;
+            }
+
+            const bonus = amount >= 100 ? 10 : 0;
+            const totalCredit = amount + bonus;
+            const userName = currentUser ? currentUser.first_name + ' (@' + (currentUser.username || 'NoUsername') + ')' : 'ያልታወቀ ተጫዋች';
+
+            const msg = '💰 አዲስ የቴሌብር ዲፖዚት ጥያቄ!\n\n' +
+                        '👤 ተጫዋች: ' + userName + '\n' +
+                        '💵 የከፈለው ብር: ' + amount + ' ብር\n' +
+                        '🎁 ቦነስ: +' + bonus + ' ብር (ጠቅላላ: ' + totalCredit + ' ብር)\n' +
+                        '📱 ስልክ ቁጥር: ' + phone + '\n' +
+                        '🧾 Transaction ID: ' + tx;
+
+            btn.disabled = true;
+            btn.innerText = '⏳ በመላክ ላይ...';
+            const apiUrl = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
+
+            try {
+                await db.ref('payments').push({
+                    userId: currentUserId,
+                    userName: userName,
+                    amount: amount,
+                    bonus: bonus,
+                    totalCredit: totalCredit,
+                    phone: phone,
+                    txId: tx,
+                    status: 'pending',
+                    timestamp: Date.now()
+                });
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: msg })
+                });
+
+                const result = await response.json();
+                if (result.ok) {
+                    alert('✅ ጥያቄዎ ተልኳል! አድሚኑ ሲያጸድቀው ' + totalCredit + ' ብር ወደ ሂሳብዎ ይገባል።');
+                    document.getElementById('depositAmount').value = '';
+                    document.getElementById('userPhone').value = '';
+                    document.getElementById('txId').value = '';
+                    closePayModal();
+                } else {
+                    alert('❌ ስህተት ተፈጥሯል: ' + result.description);
+                }
+            } catch (err) {
+                alert('❌ ስህተት: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '✅ ለማጽደቅ ላክ';
+            }
+        }
+
+        async function requestWithdraw() {
+            const wAmount = Number(document.getElementById('withdrawAmount').value);
+            const wPhone = document.getElementById('withdrawPhone').value.trim();
+            const btn = document.getElementById('submitWithdrawBtn');
+
+            if (!wAmount || wAmount < 50 || !wPhone) {
+                alert('እባክዎ ትክክለኛ የቴሌብር ስልክ ቁጥር እና ቢያንስ 50 ብር ያስገቡ!');
+                return;
+            }
+            if (currentWalletBalance < wAmount) {
+                alert('❌ በቀሪ ሂሳብዎ ውስጥ በቂ ብር የለም! ቀሪ ሂሳብዎ ' + currentWalletBalance + ' ብር ነው።');
+                return;
+            }
+
+            const userName = currentUser ? currentUser.first_name + ' (@' + (currentUser.username || 'NoUsername') + ')' : 'ያልታወቀ ተጫዋች';
+            btn.disabled = true;
+            btn.innerText = '⏳ በመላክ ላይ...';
+
+            const wMsg = '💸🚨 አዲስ የገንዘብ ማውጣት (Withdraw) ጥያቄ!\n\n' +
+                         '👤 ተጫዋች: ' + userName + '\n' +
+                         '💵 የሚላክ ብር: ' + wAmount + ' ብር\n' +
+                         '📱 የቴሌብር ቁጥር: ' + wPhone;
+
+            const apiUrl = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
+
+            try {
+                await db.ref('users/' + currentUserId + '/balance').transaction((bal) => {
+                    return (Number(bal) || 0) - wAmount;
+                });
+
+                await db.ref('withdrawals').push({
+                    userId: currentUserId,
+                    userName: userName,
+                    amount: wAmount,
+                    phone: wPhone,
+                    status: 'pending',
+                    timestamp: Date.now()
+                });
+
+                await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: wMsg })
+                });
+
+                alert('✅ የገንዘብ ማውጣት ጥያቄዎ ተልኳል! አድሚኑ በቴሌብር ይልክልዎታል።');
+                document.getElementById('withdrawAmount').value = '';
+                document.getElementById('withdrawPhone').value = '';
+                closeWithdrawModal();
+            } catch (err) {
+                alert('❌ ስህተት: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '✅ ጥያቄውን ላክ';
+            }
+        }
+
+        function speakNumber(text) {
+            if ('speechSynthesis' in window) {
 
 
      
