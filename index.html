@@ -4,374 +4,301 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ethio Bingo</title>
-    <script src="https://telegram.org/js/-web-app.js></script>
-<script src="https://gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://gstatic.com/firebasejs/9.22.0/firebase-database-compat.js></script>
-
+    <script src="https://telegram.org"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
-        body { background-color: #0f172a; color: #f8fafc; padding: 12px; display: flex; flex-direction: column; align-items: center; }
-        
-        /* Top Status Bar */
-        .top-bar { width: 100%; max-width: 450px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
-        .stat-box { background: #1e293b; padding: 8px 4px; border-radius: 10px; text-align: center; border: 1px solid #334155; }
-        .stat-box.vip { background: #eab308; color: #0f172a; border: none; }
-        .stat-box.bal { background: #22c55e; color: #0f172a; border: none; }
-        .stat-label { font-size: 9px; font-weight: bold; opacity: 0.85; text-transform: uppercase; }
-        .stat-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: sans-serif;
+            background: #1a1a2e;
+            color: white;
+            text-align: center;
+            padding: 15px;
+        }
+        h1 { color: #f39c12; margin-bottom: 5px; font-size: 24px; }
+        p.subtitle { color: #bdc3c7; font-size: 14px; margin-bottom: 15px; }
 
-        /* 400 Cartela Grid */
-        .grid-container { width: 100%; max-width: 450px; height: 270px; overflow-y: auto; background: #cbd5e1; padding: 8px; border-radius: 14px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 12px; }
-        .c-btn { background: #ffffff; color: #0f172a; border: none; border-radius: 6px; padding: 8px 0; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
-        .c-btn.taken { background: #94a3b8; color: #cbd5e1; cursor: not-allowed; box-shadow: none; }
-        .c-btn.selected { background: #22c55e; color: #ffffff; transform: scale(0.95); }
+        /* ካርቴላ መምረጫ ክፍል */
+        .cartela-section {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #0f3460;
+        }
+        .cartela-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            max-width: 350px;
+            margin: 10px auto;
+        }
+        .c-btn {
+            background: #0f3460;
+            color: white;
+            border: 1px solid #3498db;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .c-btn.selected {
+            background: #2ecc71;
+            color: #1a1a2e;
+            border-color: #27ae60;
+        }
 
-        /* Slot 1 & Slot 2 */
-        .slots-container { width: 100%; max-width: 450px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-        .slot-box { background: #f1f5f9; color: #64748b; border: 2px dashed #94a3b8; border-radius: 12px; min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; }
-        .slot-box.filled { background: #1e293b; color: #ffffff; border: 2px solid #22c55e; justify-content: flex-start; }
-        .slot-title { font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #facc15; display: flex; justify-content: space-between; width: 100%; }
-        
-        /* Mini Bingo Board inside Slot */
-        .mini-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: 100%; }
-        .m-head { background: #f59e0b; color: #000; font-size: 9px; font-weight: bold; text-align: center; padding: 2px 0; border-radius: 2px; }
-        .m-cell { background: #0f172a; color: #fff; font-size: 10px; text-align: center; padding: 4px 0; border-radius: 2px; cursor: pointer; }
-        .m-cell.marked { background: #22c55e; font-weight: bold; }
-        .m-cell.free { background: #eab308; color: #000; font-size: 8px; font-weight: bold; }
+        /* የቢንጎ ጨዋታ ሰሌዳ */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            max-width: 350px;
+            margin: 15px auto;
+        }
+        .header {
+            background: #e94560;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+        .cell {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            padding: 14px 4px;
+            border-radius: 8px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+        .cell.marked {
+            background: #2ecc71;
+            color: #1a1a2e;
+            border-color: #27ae60;
+        }
+        .cell.free {
+            background: #f39c12;
+            color: #1a1a2e;
+        }
 
-        /* Caller & Controls */
-        .caller-bar { width: 100%; max-width: 450px; background: #1e293b; padding: 10px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border: 1px solid #334155; }
-        .current-num { font-size: 24px; font-weight: bold; color: #22c55e; }
-        .controls { width: 100%; max-width: 450px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-        .btn { padding: 10px 4px; border: none; border-radius: 8px; font-weight: bold; color: white; font-size: 12px; cursor: pointer; }
-        .btn-call { background: #f59e0b; }
-        .btn-auto { background: #475569; }
-        .btn-auto.active { background: #22c55e; }
-        .btn-sound { background: #3b82f6; }
-        .pay-btn { width: 100%; max-width: 450px; background: #22c55e; color: #fff; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        /* አዝራሮች */
+        .btn {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px 4px;
+            font-weight: bold;
+            width: 100%;
+            max-width: 350px;
+        }
+        .btn-pay { background: #27ae60; }
 
-        /* Payment Modal */
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; padding: 16px; }
-        .modal-content { background: #1e293b; padding: 20px; border-radius: 14px; width: 100%; max-width: 360px; }
-        .modal input { width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; }
+        /* የክፍያ መሙያ ሳጥን (Modal) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+            border: 1px solid #f39c12;
+        }
+        .modal-content h2 { color: #f39c12; margin-bottom: 10px; font-size: 20px; }
+        .telebirr-box {
+            background: #0f3460;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            font-weight: bold;
+            color: #2ecc71;
+            border: 1px dashed #2ecc71;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #34495e;
+            background: #1a1a2e;
+            color: white;
+            font-size: 15px;
+        }
+        .close-btn { background: #7f8c8d; margin-top: 5px; }
     </style>
 </head>
 <body>
-    
-              
-        
-        
-        
-            
-       
 
-        
-    
+    <h1>🇪🇹 ETHIO BINGO</h1>
+    <p class="subtitle">ካርቴላ ይምረጡና ክፍያ ይፈጽሙ</p>
 
-    <div class="top-bar">
-        <div class="stat-box vip"><div class="stat-label">ROOM</div><div class="stat-val">VIP 💰</div></div>
-        <div class="stat-box"><div class="stat-label">SOLD</div><div class="stat-val" id="soldCount">0</div></div>
-        <div class="stat-box"><div class="stat-label">TIME</div><div class="stat-val" id="timerVal">30s</div></div>
-        <div class="stat-box bal"><div class="stat-label">BALANCE</div><div class="stat-val">0.00 ETB</div></div>
+    <!-- 1. ካርቴላ መምረጫ -->
+    <div class="cartela-section">
+        <h3>ካርቴላ ይምረጡ (1 - 20)</h3>
+        <div class="cartela-grid" id="cartelaGrid"></div>
+        <button class="btn btn-pay" onclick="openPayModal()">💳 ክፍያ ለመፈጸም ይጫኑ</button>
     </div>
 
-    <div class="grid-container" id="cartelaGrid"></div>
+    <!-- 2. የቢንጎ ጨዋታ ሰሌዳ -->
+    <h3>የእርስዎ ካርቴላ</h3>
+    <div class="board" id="board"></div>
+    <button class="btn" onclick="generateBoard()">🔄 አዲስ ካርቴላ (New Card)</button>
 
-    <div class="slots-container">
-        <div class="slot-box" id="slot1"><span style="font-size:24px;">+</span><div style="font-size:11px; margin-top:4px;">SLOT 1 EMPTY</div></div>
-        <div class="slot-box" id="slot2"><span style="font-size:24px;">+</span><div style="font-size:11px; margin-top:4px;">SLOT 2 EMPTY</div></div>
-    </div>
-
-    <div class="caller-bar">
-        <div>
-            <div style="font-size:11px; color:#94a3b8;">የተጠራ ቁጥር</div>
-            <div class="current-num" id="currentNum">--</div>
-        </div>
-        <div style="font-size:12px; color:#cbd5e1;" id="countText">0 / 75</div>
-    </div>
-
-    <div class="controls">
-        <button class="btn btn-call" onclick="callNumber()">ቁጥር ጥራ</button>
-        <button class="btn btn-auto" id="autoBtn" onclick="toggleAuto()">Auto Off</button>
-        <button class="btn btn-sound" id="soundBtn" onclick="toggleSound()">ድምጽ: On</button>
-    </div>
-
-    <button class="pay-btn" onclick="document.getElementById('payModal').style.display='flex'">💳 በቴሌብር ክፍያ አረጋግጥ</button>
-
+    <!-- 3. የቴሌብር ክፍያ ማረጋገጫ ሳጥን -->
     <div class="modal" id="payModal">
         <div class="modal-content">
-            <h3 style="color:#facc15; margin-bottom:8px;">የቴሌብር ክፍያ ማረጋገጫ</h3>
-            <p style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">ወደ <strong>0945846329</strong> ካስገቡ በኋላ መረጃውን ይሙሉ፦</p>
-            <input type="tel" id="playerPhone" placeholder="የእርስዎ ስልክ ቁጥር">
-            <input type="text" id="txRef" placeholder="የቴሌብር Transaction ID">
-            <button class="btn btn-auto active" style="width:100%; padding:12px; margin-top:6px;" onclick="sendPayment()">ክፍያ ላክ</button>
-            <button class="btn btn-auto" style="width:100%; padding:10px; margin-top:6px;" onclick="document.getElementById('payModal').style.display='none'">ዝጋ</button>
+            <h2>የቴሌብር ክፍያ ማረጋገጫ</h2>
+            <p style="font-size: 13px; color: #bdc3c7;">መጀመሪያ ወደዚህ የቴሌብር ቁጥር ክፍያውን ይላኩ፦</p>
+            
+            <div class="telebirr-box">
+                📱 ቴሌብር: 0945846329 (ሀይለእየሱስ)
+            </div>
+
+            <input type="tel" id="userPhone" placeholder="የከፈሉበት ስልክ ቁጥር (09...)" required>
+            <input type="text" id="txId" placeholder="Transaction ID (ለምሳሌ: BGH8923...)" required>
+
+            <button class="btn btn-pay" id="submitPayBtn" onclick="sendPayment()">✅ ለማጽደቅ ላክ</button>
+            <button class="btn close-btn" onclick="closePayModal()">❌ ዝጋ</button>
         </div>
-    </div><script>
-  const tg = window.Telegram ? window.Telegram.WebApp : null;
-  if (tg) tg.expand();
+    </div>
 
-  // 1. Firebase Configuration
-  const firebaseConfig = {
-    apiKey: "AIzaSyA9l7APoVq6OcasXgfDebRmfNL2ux-YYiM",
-    authDomain: "https://firebaseapp.com",
-    databaseURL: "https://firebaseio.com",
-    projectId: "ethio-bingo-b312b",
-    storageBucket: "ethio-bingo-b312b.firebasestorage.app",
-    messagingSenderId: "869494533630",
-    appId: "1:869494533630:web:4bce04011b7370e49164af"
-  };
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
+    <script>
+        // ==========================================
+        // 1. የእርስዎን የቴሌግራም ቦት መረጃ እዚህ ያስገቡ
+        // ==========================================
+        const BOT_TOKEN = "የእርስዎን_አዲስ_BOT_TOKEN_እዚህ_ያስገቡ";
+        const ADMIN_CHAT_ID = "የእርስዎን_ADMIN_CHAT_ID_እዚህ_ያስገቡ";
 
-  // 2. Telegram Settings (የእርስዎን ቶከን እና ID እዚህ ያስገቡ)
- 
-const BOT_TOKEN="9256786879:AAHNgLpVViAH2H2lTJPdpscfAR5vS5kzlWU";
-  const ADMIN_CHAT_ID = "8367755342";
+        // ቴሌግራም ዌብ አፕ ማስጀመሪያ
+        const tg = window.Telegram.WebApp;
+        tg.expand();
 
-  // Room Detection
-  const urlParams = new URLSearchParams(window.location.search);
-  const roomParam = urlParams.get('room') || 'VIP';
-  document.querySelector('.stat-box.vip .stat-val').innerText = roomParam + ' 💰';
+        let selectedCartelas = [];
 
-  const roomRef = db.ref('rooms/' + roomParam);
-  let selectedSlots = [null, null];
-  let takenCartelas = {};
-  let soundOn = true;
-  let lastSpokenNum = null;
-
-  // Build 400 Cartela Grid
-  const gridEl = document.getElementById('cartelaGrid');
-  for (let i = 1; i <= 400; i++) {
-    const btn = document.createElement('button');
-    btn.className = 'c-btn';
-    btn.innerText = i;
-    btn.id = 'cbtn-' + i;
-    btn.onclick = () => selectCartela(i);
-    gridEl.appendChild(btn);
-  }
-
-  // Listen to Online Game State (400 Players Sync)
-  roomRef.on('value', (snap) => {
-    const data = snap.val();
-    if (!data) {
-      resetOnlineGame();
-      return;
-    }
-
-    // Update Taken Cartelas
-    takenCartelas = data.taken || {};
-    let soldCount = Object.keys(takenCartelas).length;
-    document.getElementById('soldCount').innerText = soldCount;
-
-    for (let i = 1; i <= 400; i++) {
-      const btn = document.getElementById('cbtn-' + i);
-      if (selectedSlots.includes(i)) {
-        btn.className = 'c-btn selected';
-      } else if (takenCartelas[i]) {
-        btn.className = 'c-btn taken';
-      } else {
-        btn.className = 'c-btn';
-      }
-    }
-
-    // Update Called Numbers
-    const called = data.called || [];
-    document.getElementById('callCount').innerText = called.length + ' / 75';
-    if (called.length > 0) {
-      const latest = called[called.length - 1];
-      const label = getLetter(latest) + '-' + latest;
-      document.getElementById('currentCall').innerText = label;
-
-      if (latest !== lastSpokenNum) {
-        lastSpokenNum = latest;
-        speakNumber(label);
-      }
-    } else {
-      document.getElementById('currentCall').innerText = '--';
-      lastSpokenNum = null;
-    }
-  });
-
-  // Unstoppable Online Timer & Auto-Caller Loop
-  setInterval(() => {
-    roomRef.once('value', (snap) => {
-      const data = snap.val();
-      if (!data || !data.startTime) return;
-
-      const now = Date.now();
-      const elapsed = Math.floor((now - data.startTime) / 1000);
-
-      if (elapsed < 30) {
-        // Countdown Phase (30s -> 0s)
-        const left = 30 - elapsed;
-        document.getElementById('timerVal').innerText = left + 's';
-      } else {
-        // Playing Phase (Auto-calls every 3 seconds)
-        document.getElementById('timerVal').innerText = 'LIVE';
-        const called = data.called || [];
-        const expectedCalls = Math.floor((elapsed - 30) / 3) + 1;
-
-        if (called.length < 75 && called.length < expectedCalls) {
-          // Pick next random number safely via transaction
-          roomRef.child('called').transaction((currentCalled) => {
-            currentCalled = currentCalled || [];
-            if (currentCalled.length >= expectedCalls || currentCalled.length >= 75) return;
-            const remaining = [];
-            for (let n = 1; n <= 75; n++) {
-              if (!currentCalled.includes(n)) remaining.push(n);
+        // ካርቴላ ቁጥሮችን መፍጠር (1 እስከ 20)
+        function initCartelaGrid() {
+            const grid = document.getElementById('cartelaGrid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 20; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'c-btn';
+                btn.innerText = i;
+                btn.onclick = () => toggleCartela(i, btn);
+                grid.appendChild(btn);
             }
-            const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
-            currentCalled.push(nextNum);
-            return currentCalled;
-          });
-        } else if (called.length >= 75 && elapsed > 30 + (75 * 3) + 10) {
-          // Reset game 10 seconds after 75 numbers finish
-          resetOnlineGame();
         }
-      }
-    });
-  }, 1000);
 
-  function resetOnlineGame() {
-    roomRef.set({
-      startTime: Date.now(),
-      taken: {},
-      called: []
-    });
-    selectedSlots = [null, null];
-    renderSlots();
-  }
-
-  function selectCartela(num) {
-    if (takenCartelas[num] && !selectedSlots.includes(num)) {
-      alert('ይህ ካርቴላ በሌላ ተጫዋች ተይዟል!');
-      return;
-    }
-    const idx = selectedSlots.indexOf(num);
-    if (idx !== -1) {
-      selectedSlots[idx] = null;
-      roomRef.child('taken/' + num).remove();
-    } else {
-      const emptyIdx = selectedSlots.indexOf(null);
-      if (emptyIdx === -1) {
-        alert('ከ 2 ካርቴላ በላይ መምረጥ አይቻልም!');
-        return;
-      }
-      selectedSlots[emptyIdx] = num;
-      roomRef.child('taken/' + num).set(true);
-    }
-    renderSlots();
-  }
-
-  function renderSlots() {
-    [0, 1].forEach(slotIdx => {
-      const slotEl = document.getElementById('slot' + (slotIdx + 1));
-      const cartelaId = selectedSlots[slotIdx];
-      if (!cartelaId) {
-        slotEl.className = 'slot-box';
-        slotEl.innerHTML = `<span style="font-size:22px;color:#94a3b8;">+</span><span style="font-size:11px;color:#64748b;">SLOT ${slotIdx + 1} EMPTY</span>`;
-      } else {
-        slotEl.className = 'slot-box filled';
-        slotEl.innerHTML = `<div class="slot-title"><span>ካርቴላ #${cartelaId}</span><span style="color:#ef4444;cursor:pointer;" onclick="selectCartela(${cartelaId})">✕</span></div><div class="mini-board" id="board-${slotIdx}"></div>`;
-        generateMiniBoard(cartelaId, 'board-' + slotIdx);
-      }
-    });
-  }
-
-  function generateMiniBoard(cartelaId, boardId) {
-    const board = document.getElementById(boardId);
-    ['B', 'I', 'N', 'G', 'O'].forEach(l => {
-      const d = document.createElement('div');
-      d.className = 'm-head';
-      d.innerText = l;
-      board.appendChild(d);
-    });
-    const ranges = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]];
-    let seed = cartelaId * 997;
-    const cols = ranges.map(([min, max]) => {
-      let nums = [];
-      while (nums.length < 5) {
-        seed = (seed * 9301 + 49297) % 233280;
-        let r = min + Math.floor((seed / 233280) * (max - min + 1));
-        if (!nums.includes(r)) nums.push(r);
-      }
-      return nums;
-    });
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        const cell = document.createElement('div');
-        if (r === 2 && c === 2) {
-          cell.className = 'm-cell free';
-          cell.innerText = 'FREE';
-        } else {
-          cell.className = 'm-cell';
-          cell.innerText = cols[c][r];
-          cell.onclick = function() { this.classList.toggle('marked'); };
+        function toggleCartela(num, btn) {
+            if (selectedCartelas.includes(num)) {
+                selectedCartelas = selectedCartelas.filter(n => n !== num);
+                btn.classList.remove('selected');
+            } else {
+                selectedCartelas.push(num);
+                btn.classList.add('selected');
+            }
         }
-        board.appendChild(cell);
-      }
-    }
-  }
 
-  function getLetter(n) {
-    if (n <= 15) return 'B';
-    if (n <= 30) return 'I';
-    if (n <= 45) return 'N';
-    if (n <= 60) return 'G';
-    return 'O';
-  }
+        // የቢንጎ ሰሌዳ መፍጠር
+        function generateBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            const letters = ['B', 'I', 'N', 'G', 'O'];
+            
+            letters.forEach(l => {
+                const div = document.createElement('div');
+                div.className = 'header';
+                div.innerText = l;
+                board.appendChild(div);
+            });
 
-  function speakNumber(label) {
-    if (soundOn && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(label);
-      u.lang = 'en-US';
-      window.speechSynthesis.speak(u);
-    }
-  }
+            const ranges = [[1,15], [16,30], [31,45], [46,60], [61,75]];
+            let cols = ranges.map(([min, max]) => {
+                let nums = [];
+                while (nums.length < 5) {
+                    let r = Math.floor(Math.random() * (max - min + 1)) + min;
+                    if (!nums.includes(r)) nums.push(r);
+                }
+                return nums;
+            });
 
-  function toggleSound() {
-    soundOn = !soundOn;
-    document.getElementById('soundBtn').innerText = soundOn ? 'ድምጽ: On' : 'ድምጽ: Off';
-  }
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (row === 2 && col === 2) {
+                        cell.innerText = 'FREE';
+                        cell.classList.add('free', 'marked');
+                    } else {
+                        cell.innerText = cols[col][row];
+                        cell.onclick = () => cell.classList.toggle('marked');
+                    }
+                    board.appendChild(cell);
+                }
+            }
+        }
 
-  function sendPayment() {
-    const phone = document.getElementById('playerPhone').value.trim();
-    const tx = document.getElementById('txRef').value.trim();
-    const chosen = selectedSlots.filter(x => x !== null).join(', ');
+        // የክፍያ መስኮት መክፈትና መዝጋት
+        function openPayModal() {
+            if (selectedCartelas.length === 0) {
+                alert('እባክዎ መጀመሪያ ቢያንስ አንድ ካርቴላ ይምረጡ!');
+                return;
+            }
+            document.getElementById('payModal').style.display = 'flex';
+        }
 
-    if (!chosen) {
-      alert('እባክዎ መጀመሪያ ቢያንስ አንድ ካርቴላ ይምረጡ!');
-      return;
-    }
-    if (!phone || !tx) {
-      alert('እባክዎ ስልክ እና Transaction ID ያስገቡ!');
-      return;
-    }
+        function closePayModal() {
+            document.getElementById('payModal').style.display = 'none';
+        }
 
-    const msg = `💰 አዲስ የቢንጎ ክፍያ (${roomParam})!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎫 ካርቴላ: #${chosen}`;
-    
-apiUrl = "https://telegram.org" + BOT_TOKEN + "/sendMessage";
-    fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: msg })
-    }).then(() => {
-      alert('ክፍያዎ ተልኳል! Admin ሲያረጋግጥ ይጀምራል።');
-      document.getElementById('payModal').style.display = 'none';
-    }).catch(() => alert('ስህተት ተፈጥሯል፣ እንደገና ይሞክሩ።'));
-  }
-</script>
+        // የክፍያ መረጃ ወደ ቴሌግራም መላክ
+        async function sendPayment() {
+            const phone = document.getElementById('userPhone').value.trim();
+            const tx = document.getElementById('txId').value.trim();
+            const btn = document.getElementById('submitPayBtn');
 
+            if (!phone || !tx) {
+                alert('እባክዎ ስልክ ቁጥር እና Transaction ID ያስገቡ!');
+                return;
+            }
 
-     
-     
-</body>
-</html>
+            // የተጠቃሚውን የቴሌግራም ስም መውሰድ
+            const user = tg.initDataUnsafe?.user;
+            const userName = user ? `${user.first_name} (@${user.username || 'NoUsername'})` : 'ያልታወቀ ተጠቃሚ';
 
+            const msg = `💰 አዲስ የቴሌብር ክፍያ ጥያቄ!\n\n` +
+                        `👤 ተጫዋች: ${userName}\n` +
+                        `🎟 የተመረጡ ካርቴላዎች: ${selectedCartelas.join(', ')}\n` +
+                        `📱 ስልክ ቁጥር: ${phone}\n` +
+                        `🧾 Transaction ID: ${tx}`;
 
+            btn.disabled = true;
+            btn.innerText = '⏳ በመላክ ላይ...';
 
+            const apiUrl = 'https://telegram.org' + BOT_TOKEN + '/sendMessage';
 
-        
-  
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: ADMIN_CHAT_ID,
+                        text: msg
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.ok) {
