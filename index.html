@@ -566,6 +566,55 @@
         function speakNumber(text) {
             if ('speechSynthesis' in window) {
 
+                window.speechSynthesis.cancel();
+                const msg = new SpeechSynthesisUtterance(text);
+                msg.lang = 'en-US';
+                msg.rate = 0.9;
+                window.speechSynthesis.speak(msg);
+            }
+        }
+
+        async function claimBingo() {
+            const markedCells = Array.from(document.querySelectorAll('.cell.marked'))
+                                     .map(c => c.innerText)
+                                     .filter(t => t !== 'FREE');
+
+            if (markedCells.length < 4) {
+                alert('❌ ቢንጎ ለማለት ቢያንስ 4 ቁጥሮችን (ከመሃሉ FREE ጋር 5) መሙላት አለብዎት!');
+                return;
+            }
+
+            if (!confirm('🎉 እርግጠኛ ነዎት ቢንጎ አሸንፈዋል? መረጃዎ ለአድሚኑ ይላካል።')) return;
+
+            const userName = currentUser ? currentUser.first_name + ' (@' + (currentUser.username || 'NoUsername') + ')' : 'ያልታወቀ ተጫዋች';
+            const roomLabel = currentRoom === 'room50' ? '🔥 ልዩ 50 ብር' : '🎟 መደበኛ 10 ብር';
+
+            const winMsg = '🏆🚨 BINGO WINNER ALERT! 🚨🏆\n\n' +
+                           '🎮 ጨዋታ: ' + roomLabel + '\n' +
+                           '👤 ተጫዋች: ' + userName + '\n' +
+                           '✅ የሞላቸው ቁጥሮች: ' + markedCells.join(', ') + '\n' +
+                           '🎱 እስካሁን የወጡ ቁጥሮች ብዛት: ' + currentCalledList.length;
+
+            const apiUrl = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
+
+            try {
+                await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: winMsg })
+                });
+                alert('🎉 የቢንጎ ጥያቄዎ ለአድሚኑ ተልኳል! አድሚኑ አረጋግጦ ሽልማትዎን ይሰጥዎታል።');
+            } catch (err) {
+                alert('❌ ስህተት ተፈጥሯል: ' + err.message);
+            }
+        }
+
+        initCartelaGrid();
+        generateBoardForCartela(1);
+        listenToRoomData();
+    </script>
+</body>
+</html>
 
      
 
