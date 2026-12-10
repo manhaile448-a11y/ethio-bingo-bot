@@ -357,7 +357,10 @@
 
         initCartelaGrid();
         generateBoard();
-    </script>        db.ref('game/calledNumbers').on('value', (snap) => {
+             initCartelaGrid();
+        generateBoard();
+
+        db.ref('game/calledNumbers').on('value', (snap) => {
             const nums = snap.val() || [];
             const liveEl = document.getElementById('liveNumber');
             const recentEl = document.getElementById('recentNumbers');
@@ -373,5 +376,9 @@
             const lastFive = nums.slice(-6, -1).reverse().map(n => getL(n) + n);
             recentEl.innerText = lastFive.length ? 'ቀድመው የወጡ: ' + lastFive.join(', ') : '';
         });
+    </script>
 </body>
 </html>
+     
+
+
