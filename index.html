@@ -357,6 +357,21 @@
 
         initCartelaGrid();
         generateBoard();
-    </script>
+    </script>        db.ref('game/calledNumbers').on('value', (snap) => {
+            const nums = snap.val() || [];
+            const liveEl = document.getElementById('liveNumber');
+            const recentEl = document.getElementById('recentNumbers');
+            if (nums.length === 0) {
+                liveEl.innerText = '--';
+                recentEl.innerText = 'ጨዋታው እስኪጀምር ይጠብቁ...';
+                return;
+            }
+            const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
+            const last = nums[nums.length - 1];
+            liveEl.innerText = getL(last) + '-' + last;
+            
+            const lastFive = nums.slice(-6, -1).reverse().map(n => getL(n) + n);
+            recentEl.innerText = lastFive.length ? 'ቀድመው የወጡ: ' + lastFive.join(', ') : '';
+        });
 </body>
 </html>
