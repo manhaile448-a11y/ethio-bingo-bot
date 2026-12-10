@@ -250,11 +250,23 @@
         }
 
         function sendPayment() {
-            const phone = document.getElementById('playerPhone').value.trim();
-            const tx = document.getElementById('txRef').value.trim();
-            const chosen = selectedSlots.filter(x => x !== null).join(', ') || 'አልተመረጠም';
-            if (!phone || !tx) { alert('እባክዎ ስልክ እና Transaction ID ያስገቡ!'); return; }
-            const msg = `💰 አዲስ የቢንጎ ክፍያ!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎟 ካርቴላ: #${chosen}`;
+    const phone = document.getElementById('playerPhone').value.trim();
+    const tx = document.getElementById('txRef').value.trim();
+    const chosen = selectedSlots.filter(x => x !== null).join(', ');
+
+    if (!chosen) { 
+        alert('እባክዎ መጀመሪያ ቢያንስ አንድ ካርቴላ ይምረጡ!'); 
+        return; 
+    }
+    if (!phone || !tx) { 
+        alert('እባክዎ ስልክ እና Transaction ID ያስገቡ!'); 
+        return; 
+    }
+
+    const msg = `💰 አዲስ የቢንጎ ክፍያ!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎫 ካርቴላ: #${chosen}`;
+      
+  
+            
             
             const apiUrl = "https://api.telegram" + ".org/bot" + BOT_TOKEN + "/sendMessage";
 fetch(apiUrl, {
