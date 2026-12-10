@@ -351,8 +351,8 @@ const BOT_TOKEN="9256786879:AAHNgLpVViAH2H2lTJPdpscfAR5vS5kzlWU";
     }
 
     const msg = `💰 አዲስ የቢንጎ ክፍያ (${roomParam})!\n📞 ስልክ: ${phone}\n🧾 Ref: ${tx}\n🎫 ካርቴላ: #${chosen}`;
-    const apiUrl = "https://telegram.org" + BOT_TOKEN + "/sendMessage";
-
+    
+apiUrl = "https://telegram.org" + BOT_TOKEN + "/sendMessage";
     fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
