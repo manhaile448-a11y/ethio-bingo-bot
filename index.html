@@ -286,3 +286,71 @@
             }
 
             const user = tg.initDataUnsafe?.user;
+            const userId = user ? user.id : 'guest_' + Date.now();
+            const userName = user ? user.first_name + ' (@' + (user.username || 'NoUsername') + ')' : 'ያልታወቀ ተጠቃሚ';
+
+            const msg = '💰 አዲስ የቴሌብር ክፍያ ጥያቄ!\n\n' +
+                        '👤 ተጫዋች: ' + userName + '\n' +
+                        '🎟 የተመረጡ ካርቴላዎች: ' + selectedCartelas.join(', ') + '\n' +
+                        '📱 ስልክ ቁጥር: ' + phone + '\n' +
+                        '🧾 Transaction ID: ' + tx;
+
+            btn.disabled = true;
+            btn.innerText = '⏳ በመላክ ላይ...';
+
+            const apiUrl = 'https://telegram.org' + BOT_TOKEN + '/sendMessage';
+
+            try {
+                await db.ref('payments').push({
+                    userId: userId,
+                    userName: userName,
+                    cartelas: selectedCartelas,
+                    phone: phone,
+                    txId: tx,
+                    status: 'pending',
+                    timestamp: Date.now()
+                });
+
+                const updates = {};
+                selectedCartelas.forEach(c => {
+                    updates['bookedCartelas/' + c] = {
+                        userId: userId,
+                        userName: userName,
+                        status: 'pending'
+                    };
+                });
+                await db.ref().update(updates);
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: ADMIN_CHAT_ID,
+                        text: msg
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.ok) {
+                    alert('✅ የክፍያ መረጃዎ በተሳካ ሁኔታ ተልኳል! አድሚኑ ሲያጸድቀው ይጀምራል።');
+                    document.getElementById('userPhone').value = '';
+                    document.getElementById('txId').value = '';
+                    selectedCartelas = [];
+                    closePayModal();
+                } else {
+                    alert('❌ ስህተት ተፈጥሯል: ' + result.description);
+                }
+            } catch (err) {
+                alert('❌ ስህተት: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '✅ ለማጽደቅ ላክ';
+            }
+        }
+
+        initCartelaGrid();
+        generateBoard();
+    </script>
+</body>
+</html>
