@@ -181,14 +181,14 @@
         </div>
     </div>
 
-    <script>
+    <>
         // ==========================================
         // 1. የእርስዎን የቴሌግራም ቦት መረጃ እዚህ ያስገቡ
         // ==========================================
         const BOT_TOKEN ="9256786879:AAHqSLzfSDr2iA3jPq7yo7Op3o9MvziUc0";
         const ADMIN_CHAT_ID ="8367755342";
 
-            let selectedCartelas = [];
+            let selectedCartescriptlas = [];
 
         function initCartelaGrid() {
             const grid = document.getElementById('cartelaGrid');
@@ -281,20 +281,107 @@
                         `📱 ስልክ ቁጥር: ${phone}\n` +
                         `🧾 Transaction ID: ${tx}`;
 
-            btn.disabled = true;
-            btn.innerText = '⏳ በመላክ ላይ...';
+          
+    <script>
+        const BOT_TOKEN = "9256786879:AAHqSLz..."; // ሙሉ ቶክንዎን እዚህ ያስገቡ
+        const ADMIN_CHAT_ID = "8367755342";
 
-            const apiUrl = 'https://' + 'api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';   
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let selectedCartelas = [];
+
+        function initCartelaGrid() {
+            const grid = document.getElementById('cartelaGrid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 400; i++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'c-btn';
+                btn.innerText = i;
+                btn.onclick = function() {
+                    if (selectedCartelas.includes(i)) {
+                        selectedCartelas = selectedCartelas.filter(n => n !== i);
+                        btn.style.background = '#0f3460';
+                        btn.style.color = 'white';
+                    } else {
+                        selectedCartelas.push(i);
+                        btn.style.background = '#2ecc71';
+                        btn.style.color = '#1a1a2e';
+                    }
+                };
+                grid.appendChild(btn);
+            }
+        }
+
+        function generateBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            const letters = ['B', 'I', 'N', 'G', 'O'];
             
-        
+            letters.forEach(l => {
+                const div = document.createElement('div');
+                div.className = 'header';
+                div.innerText = l;
+                board.appendChild(div);
+            });
 
-      
+            const ranges = [[1,15], [16,30], [31,45], [46,60], [61,75]];
+            let cols = ranges.map(([min, max]) => {
+                let nums = [];
+                while (nums.length < 5) {
+                    let r = Math.floor(Math.random() * (max - min + 1)) + min;
+                    if (!nums.includes(r)) nums.push(r);
+                }
+                return nums;
+            });
 
-            const msg = `💰 አዲስ የቴሌብር ክፍያ ጥያቄ!\n\n` +
-                        `👤 ተጫዋች: ${userName}\n` +
-                        `🎟 የተመረጡ ካርቴላዎች: ${selectedCartelas.join(', ')}\n` +
-                        `📱 ስልክ ቁጥር: ${phone}\n` +
-                        `🧾 Transaction ID: ${tx}`;
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (row === 2 && col === 2) {
+                        cell.innerText = 'FREE';
+                        cell.classList.add('free', 'marked');
+                    } else {
+                        cell.innerText = cols[col][row];
+                        cell.onclick = () => cell.classList.toggle('marked');
+                    }
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function openPayModal() {
+            if (selectedCartelas.length === 0) {
+                alert('እባክዎ መጀመሪያ ቢያንስ አንድ ካርቴላ ይምረጡ!');
+                return;
+            }
+            document.getElementById('payModal').style.display = 'flex';
+        }
+
+        function closePayModal() {
+            document.getElementById('payModal').style.display = 'none';
+        }
+
+        async function sendPayment() {
+            const phone = document.getElementById('userPhone').value.trim();
+            const tx = document.getElementById('txId').value.trim();
+            const btn = document.getElementById('submitPayBtn');
+
+            if (!phone || !tx) {
+                alert('እባክዎ ስልክ ቁጥር እና Transaction ID ያስገቡ!');
+                return;
+            }
+
+            const user = tg.initDataUnsafe?.user;
+            const userName = user ? user.first_name + ' (@' + (user.username || 'NoUsername') + ')' : 'ያልታወቀ ተጠቃሚ';
+
+            const msg = '💰 አዲስ የቴሌብር ክፍያ ጥያቄ!\n\n' +
+                        '👤 ተጫዋች: ' + userName + '\n' +
+                        '🎟 የተመረጡ ካርቴላዎች: ' + selectedCartelas.join(', ') + '\n' +
+                        '📱 ስልክ ቁጥር: ' + phone + '\n' +
+                        '🧾 Transaction ID: ' + tx;
 
             btn.disabled = true;
             btn.innerText = '⏳ በመላክ ላይ...';
@@ -313,27 +400,28 @@
 
                 const result = await response.json();
 
-                     if (result.ok) {
-            alert('✅ የክፍያ መረጃዎ በተሳካ ሁኔታ ተልኳል! አድሚኑ ሲያጸድቀው ይጀምራል።');
-            document.getElementById('userPhone').value = '';
-            document.getElementById('txId').value = '';
-            closePayModal();
-        } else {
-            alert('❌ ስህተት ተፈጥሯል: ' + result.description);
+                if (result.ok) {
+                    alert('✅ የክፍያ መረጃዎ በተሳካ ሁኔታ ተልኳል! አድሚኑ ሲያጸድቀው ይጀምራል።');
+                    document.getElementById('userPhone').value = '';
+                    document.getElementById('txId').value = '';
+                    closePayModal();
+                } else {
+                    alert('❌ ስህተት ተፈጥሯል: ' + result.description);
+                }
+            } catch (err) {
+                alert('❌ መላክ አልተቻለም! እባክዎ ኢንተርኔትዎን (ወይም VPN) ያረጋግጡ።');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '✅ ለማጽደቅ ላክ';
+            }
         }
-    } catch (err) {
-        alert('❌ መላክ አልተቻለም! እባክዎ ኢንተርኔትዎን (ወይም VPN) ያረጋግጡ።');
-    } finally {
-        btn.disabled = false;
-                    btn.innerText = '✅ ለማጽደቅ ላክ';
-        }
-    }
 
-    initCartelaGrid();
-    generateBoard();
-</script>
+        initCartelaGrid();
+        generateBoard();
+    </script>
 </body>
 </html>
 
+ 
 
 
