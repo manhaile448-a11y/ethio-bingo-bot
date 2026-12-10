@@ -284,7 +284,7 @@
                     alert('❌ ስህተት ተፈጥሯል: ' + result.description);
                 }
             } catch (err) {
-                alert('❌ መላክ አልተቻለም! እባክዎ ኢንተርኔትዎን (ወይም VPN) ያረጋግጡ።');
+                                alert('❌ ስህተት: ' + err.message);
             } finally {
             btn.disabled = false;
             btn.innerText = '✅ ለማጽደቅ ላክ';
