@@ -110,7 +110,7 @@
             }
         }
 
-        db.ref('payments').on('value', (snap) => {
+                db.ref('payments').on('value', (snap) => {
             const list = document.getElementById('paymentsList');
             list.innerHTML = '';
             const data = snap.val();
@@ -122,9 +122,13 @@
             Object.entries(data).reverse().forEach(([id, p]) => {
                 const div = document.createElement('div');
                 div.className = 'payment-card' + (p.status === 'approved' ? ' approved' : '');
+                const amountText = p.amount ? `${p.amount} ብር (+${p.bonus || 0} ቦነስ = ${p.totalCredit} ብር)` : 'የድሮ ክፍያ';
+                const cartelaText = (p.cartelas && p.cartelas.length > 0) ? p.cartelas.join(', ') : 'የለም';
+
                 div.innerHTML = `
                     <div><strong>👤 ተጫዋች:</strong> ${p.userName}</div>
-                    <div><strong>🎟 ካርቴላዎች:</strong> ${p.cartelas.join(', ')}</div>
+                    <div><strong>💵 መጠን:</strong> ${amountText}</div>
+                    <div><strong>🎟 ካርቴላዎች:</strong> ${cartelaText}</div>
                     <div><strong>📱 ስልክ:</strong> ${p.phone} | <strong>TxID:</strong> ${p.txId}</div>
                     <div><strong>ሁኔታ:</strong> ${p.status === 'approved' ? '✅ ጸድቋል' : '⏳ በመጠባበቅ ላይ'}</div>
                 `;
@@ -133,7 +137,7 @@
                     const approveBtn = document.createElement('button');
                     approveBtn.className = 'btn btn-approve';
                     approveBtn.innerText = '✅ አጽድቅ (Approve)';
-                    approveBtn.onclick = () => approvePayment(id, p.cartelas);
+                    approveBtn.onclick = () => approvePayment(id, p.userId, p.totalCredit, p.cartelas);
 
                     const rejectBtn = document.createElement('button');
                     rejectBtn.className = 'btn btn-reject';
@@ -147,12 +151,21 @@
             });
         });
 
-        function approvePayment(paymentId, cartelas) {
+        function approvePayment(paymentId, userId, totalCredit, cartelas) {
             const updates = {};
             updates['payments/' + paymentId + '/status'] = 'approved';
-            cartelas.forEach(c => {
-                updates['bookedCartelas/' + c + '/status'] = 'approved';
-            });
+
+            if (userId && totalCredit) {
+                db.ref('users/' + userId + '/balance').transaction((currentBal) => {
+                    return (currentBal || 0) + Number(totalCredit);
+                });
+            }
+
+            if (cartelas && cartelas.length > 0) {
+                cartelas.forEach(c => {
+                    updates['bookedCartelas/' + c + '/status'] = 'approved';
+                });
+            }
             db.ref().update(updates);
         }
 
@@ -160,12 +173,15 @@
             if (confirm('ክፍያውን ሰርዘው ካርቴላዎቹን ነጻ ማድረግ ይፈልጋሉ?')) {
                 const updates = {};
                 updates['payments/' + paymentId] = null;
-                cartelas.forEach(c => {
-                    updates['bookedCartelas/' + c] = null;
-                });
+                if (cartelas && cartelas.length > 0) {
+                    cartelas.forEach(c => {
+                        updates['bookedCartelas/' + c] = null;
+                    });
+                }
                 db.ref().update(updates);
             }
         }
     </script>
 </body>
 </html>
+ 
