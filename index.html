@@ -1,5 +1,164 @@
-     <script>
-        const BOT_TOKEN = "9256786879:AAHqSLz..."; // ሙሉ ቶክንዎን እዚህ ያስገቡ
+ <!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethio Bingo</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: sans-serif;
+            background: #1a1a2e;
+            color: white;
+            text-align: center;
+            padding: 15px;
+        }
+        h1 { color: #f39c12; margin-bottom: 5px; font-size: 24px; }
+        p.subtitle { color: #bdc3c7; font-size: 14px; margin-bottom: 15px; }
+        .cartela-section {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #0f3460;
+        }
+        .cartela-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            max-width: 350px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding: 5px;
+            margin: 10px auto;
+        }
+        .c-btn {
+            background: #0f3460;
+            color: white;
+            border: 1px solid #3498db;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            max-width: 350px;
+            margin: 15px auto;
+        }
+        .header {
+            background: #e94560;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+        .cell {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            padding: 14px 4px;
+            border-radius: 8px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+        .cell.marked {
+            background: #2ecc71;
+            color: #1a1a2e;
+            border-color: #27ae60;
+        }
+        .cell.free {
+            background: #f39c12;
+            color: #1a1a2e;
+        }
+        .btn {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px 4px;
+            font-weight: bold;
+            width: 100%;
+            max-width: 350px;
+        }
+        .btn-pay { background: #27ae60; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+            border: 1px solid #f39c12;
+        }
+        .modal-content h2 { color: #f39c12; margin-bottom: 10px; font-size: 20px; }
+        .telebirr-box {
+            background: #0f3460;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            font-weight: bold;
+            color: #2ecc71;
+            border: 1px dashed #2ecc71;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #34495e;
+            background: #1a1a2e;
+            color: white;
+            font-size: 15px;
+        }
+        .close-btn { background: #7f8c8d; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>🇪🇹 ETHIO BINGO</h1>
+    <p class="subtitle">ካርቴላ ይምረጡና ክፍያ ይፈጽሙ</p>
+
+    <div class="cartela-section">
+        <h3>ካርቴላ ይምረጡ (1 - 400)</h3>
+        <div class="cartela-grid" id="cartelaGrid"></div>
+        <button class="btn btn-pay" onclick="openPayModal()">💳 ክፍያ ለመፈጸም ይጫኑ</button>
+    </div>
+
+    <h3>የእርስዎ ካርቴላ</h3>
+    <div class="board" id="board"></div>
+    <button class="btn" onclick="generateBoard()">🔄 አዲስ ካርቴላ (New Card)</button>
+
+    <div class="modal" id="payModal">
+        <div class="modal-content">
+            <h2>የቴሌብር ክፍያ ማረጋገጫ</h2>
+            <p style="font-size: 13px; color: #bdc3c7;">መጀመሪያ ወደዚህ የቴሌብር ቁጥር ክፍያውን ይላኩ፦</p>
+            <div class="telebirr-box">📱 ቴሌብር: 0945846329 (ሀይለእየሱስ)</div>
+            <input type="tel" id="userPhone" placeholder="የከፈሉበት ስልክ ቁጥር (09...)">
+            <input type="text" id="txId" placeholder="Transaction ID (ለምሳሌ: BGH8923...)">
+            <button class="btn btn-pay" id="submitPayBtn" onclick="sendPayment()">✅ ለማጽደቅ ላክ</button>
+            <button class="btn close-btn" onclick="closePayModal()">❌ ዝጋ</button>
+        </div>
+    </div>
+
+    <script>
+        const BOT_TOKEN = "ሙሉ_BOT_TOKEN_እዚህ_ያስገቡ";
         const ADMIN_CHAT_ID = "8367755342";
 
         const tg = window.Telegram.WebApp;
@@ -127,13 +286,3 @@
             } catch (err) {
                 alert('❌ መላክ አልተቻለም! እባክዎ ኢንተርኔትዎን (ወይም VPN) ያረጋግጡ።');
             } finally {
-                btn.disabled = false;
-                btn.innerText = '✅ ለማጽደቅ ላክ';
-            }
-        }
-
-        initCartelaGrid();
-        generateBoard();
-    </script>
-</body>
-</html>
