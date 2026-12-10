@@ -410,7 +410,11 @@
                         cell.classList.add('free', 'marked');
                     } else {
                         cell.innerText = cols[col][row];
-                        cell.onclick = () => cell.classList.toggle('marked');
+                                               cell.onclick = () => {
+                            cell.classList.toggle('marked');
+                            checkAutoBingo(cartelaNum);
+                        };
+
                     }
                     board.appendChild(cell);
                 }
