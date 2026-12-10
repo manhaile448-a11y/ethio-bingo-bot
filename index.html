@@ -262,29 +262,7 @@
                         cell.innerText = 'FREE';
                         cell.classList.add('free', 'marked');
                     } else {
-                        cell.innerText = cols[col][row];
-                        cell.onclick = () => cell.classList.toggle('marked');
-                    }
-                    board.appendChild(cell);
-                }
-            }
-        }
-
-        // የክፍያ መስኮት መክፈትና መዝጋት
-        function openPayModal() {
-            if (selectedCartelas.length === 0) {
-                alert('እባክዎ መጀመሪያ ቢያንስ አንድ ካርቴላ ይምረጡ!');
-                return;
-            }
-            document.getElementById('payModal').style.display = 'flex';
-        }
-
-        function closePayModal() {
-            document.getElementById('payModal').style.display = 'none';
-        }
-
-        // የክፍያ መረጃ ወደ ቴሌግራም መላክ
-        async function sendPayment() {
+                             async function sendPayment() {
             const phone = document.getElementById('userPhone').value.trim();
             const tx = document.getElementById('txId').value.trim();
             const btn = document.getElementById('submitPayBtn');
@@ -294,9 +272,23 @@
                 return;
             }
 
-            // የተጠቃሚውን የቴሌግራም ስም መውሰድ
             const user = tg.initDataUnsafe?.user;
             const userName = user ? `${user.first_name} (@${user.username || 'NoUsername'})` : 'ያልታወቀ ተጠቃሚ';
+
+            const msg = `💰 አዲስ የቴሌብር ክፍያ ጥያቄ!\n\n` +
+                        `👤 ተጫዋች: ${userName}\n` +
+                        `🎟 የተመረጡ ካርቴላዎች: ${selectedCartelas.join(', ')}\n` +
+                        `📱 ስልክ ቁጥር: ${phone}\n` +
+                        `🧾 Transaction ID: ${tx}`;
+
+            btn.disabled = true;
+            btn.innerText = '⏳ በመላክ ላይ...';
+
+            const apiUrl = 'https://' + 'api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';   
+            
+        
+
+      
 
             const msg = `💰 አዲስ የቴሌብር ክፍያ ጥያቄ!\n\n` +
                         `👤 ተጫዋች: ${userName}\n` +
