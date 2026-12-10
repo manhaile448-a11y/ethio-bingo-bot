@@ -301,4 +301,26 @@
 
                 const result = await response.json();
 
-                if (result.ok) {
+                     if (result.ok) {
+            alert('✅ የክፍያ መረጃዎ በተሳካ ሁኔታ ተልኳል! አድሚኑ ሲያጸድቀው ይጀምራል።');
+            document.getElementById('userPhone').value = '';
+            document.getElementById('txId').value = '';
+            closePayModal();
+        } else {
+            alert('❌ ስህተት ተፈጥሯል: ' + result.description);
+        }
+    } catch (err) {
+        alert('❌ መላክ አልተቻለም! እባክዎ ኢንተርኔትዎን (ወይም VPN) ያረጋግጡ።');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = '✅ ለማጽደቅ ላክ';
+    }
+}
+
+// ገጹ ሲከፈት ጨዋታውን ማስጀመር
+initCartelaGrid();
+generateBoard();
+</script>
+</body>
+</html>
+
