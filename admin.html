@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="am">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ethio Bingo - Admin Panel</title>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://gstatic.com"></script>
+    <script src="https://gstatic.com"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: sans-serif; background: #121212; color: white; padding: 15px; }
@@ -17,7 +17,7 @@
         .btn { padding: 10px 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: white; margin-right: 5px; margin-top: 8px; }
         .btn-approve { background: #27ae60; }
         .btn-reject { background: #c0392b; }
-        .btn-call { background: #e67e22; width: 100%; padding: 15px; font-size: 18px; margin-bottom: 10px; }
+        .btn-call { background: #e67e22; width: 100%; padding: 15px; font-size: 18px; margin-bottom: 8px; }
         .btn-reset { background: #7f8c8d; width: 100%; padding: 12px; }
         .current-num { font-size: 52px; font-weight: bold; color: #2ecc71; text-align: center; margin: 10px 0; }
         .called-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -26,11 +26,8 @@
     </style>
 </head>
 <body>
+
     <h1>🛠️ ETHIO BINGO ADMIN</h1>
-    <div id="winnerBanner" style="display:none; background:linear-gradient(45deg, #f39c12, #e74c3c); color:white; padding:15px; border-radius:12px; margin-bottom:15px; border:2px solid #fff; max-width:350px; margin-left:auto; margin-right:auto; box-shadow:0 0 20px rgba(243,156,18,0.8);">
-        <div style="font-size:24px; font-weight:bold;">🏆 BINGO! አሸናፊ ተገኝቷል! 🏆</div>
-        <div id="winnerDetails" style="font-size:18px; font-weight:bold; margin-top:6px;"></div>
-    </div>
 
     <div class="section">
         <h2>🎱 የቢንጎ ቁጥር ማውጫ (1 - 75)</h2>
@@ -40,6 +37,7 @@
         </div>
         <div class="current-num" id="latestNumber">--</div>
         <button class="btn btn-call" onclick="callNextNumber()">🎲 ቀጣይ ቁጥር አውጣ</button>
+        <button id="autoCallBtn" class="btn" style="background:#2980b9; width:100%; padding:14px; font-size:16px; margin-bottom:8px;" onclick="toggleAutoCall()">▶️ ራሱ ያውጣ (Auto-Call 4s)</button>
         <button class="btn btn-reset" onclick="resetGame()">🔄 ይህን ዙር አጽዳ (Reset Room)</button>
         <div class="called-list" id="calledNumbersList"></div>
     </div>
@@ -64,8 +62,11 @@
         let adminRoom = 'room10';
         let calledNumbers = [];
         let adminRoomRef = null;
+        let adminWinnerRef = null;
+        let autoCallTimer = null;
 
         function switchAdminRoom(room) {
+            if (autoCallTimer) toggleAutoCall();
             adminRoom = room;
             document.getElementById('adminRoom10Btn').style.background = (room === 'room10') ? '#2ecc71' : '#34495e';
             document.getElementById('adminRoom10Btn').style.color = (room === 'room10') ? '#1a1a2e' : 'white';
@@ -76,10 +77,21 @@
 
         function listenAdminRoom() {
             if (adminRoomRef) adminRoomRef.off();
+            if (adminWinnerRef) adminWinnerRef.off();
+
             adminRoomRef = db.ref('rooms/' + adminRoom + '/calledNumbers');
             adminRoomRef.on('value', (snap) => {
                 calledNumbers = snap.val() || [];
                 renderCalledNumbers();
+            });
+
+            adminWinnerRef = db.ref('rooms/' + adminRoom + '/winner');
+            adminWinnerRef.on('value', (snap) => {
+                const win = snap.val();
+                if (win && win.name) {
+                    if (autoCallTimer) toggleAutoCall();
+                    alert('🏆 BINGO! አሸናፊ ተገኝቷል: ' + win.name + ' (ካርቴላ #' + win.cartela + ')');
+                }
             });
         }
 
@@ -126,16 +138,38 @@
             db.ref('rooms/' + adminRoom + '/calledNumbers').set(calledNumbers);
         }
 
+        function toggleAutoCall() {
+            const btn = document.getElementById('autoCallBtn');
+            if (autoCallTimer) {
+                clearInterval(autoCallTimer);
+                autoCallTimer = null;
+                btn.innerText = '▶️ ራሱ ያውጣ (Auto-Call 4s)';
+                btn.style.background = '#2980b9';
+            } else {
+                callNextNumber();
+                autoCallTimer = setInterval(() => {
+                    if (calledNumbers.length >= 75) {
+                        toggleAutoCall();
+                        return;
+                    }
+                    callNextNumber();
+                }, 4000);
+                btn.innerText = '⏸ አቁም (Pause Auto-Call)';
+                btn.style.background = '#c0392b';
+            }
+        }
+
         function resetGame() {
             const label = adminRoom === 'room50' ? 'ልዩ (50 ብር)' : 'መደበኛ (10 ብር)';
-            if (confirm('እርግጠኛ ነዎት? የ' + label + ' ጨዋታ ቁጥሮች እና የተያዙ ካርቴላዎች ይጸዳሉ!')) {
+            if (confirm('እርግጠኛ ነዎት? የ' + label + ' ጨዋታ ቁጥሮች፣ አሸናፊ እና የተያዙ ካርቴላዎች ይጸዳሉ!')) {
+                if (autoCallTimer) toggleAutoCall();
                 db.ref('rooms/' + adminRoom + '/calledNumbers').set([]);
                 db.ref('rooms/' + adminRoom + '/bookedCartelas').remove();
+                db.ref('rooms/' + adminRoom + '/winner').remove();
                 alert('የ' + label + ' ጨዋታ ለአዲስ ዙር ዝግጁ ሆኗል!');
             }
         }
 
-        // የገንዘብ ማውጣት ጥያቄዎችን ያሳያል
         db.ref('withdrawals').on('value', (snap) => {
             const wList = document.getElementById('withdrawalsList');
             wList.innerHTML = '';
@@ -164,7 +198,6 @@
             });
         });
 
-        // የዲፖዚት ጥያቄዎችን ያሳያል
         db.ref('payments').on('value', (snap) => {
             const list = document.getElementById('paymentsList');
             list.innerHTML = '';
@@ -177,46 +210,3 @@
             Object.entries(data).reverse().forEach(([id, p]) => {
                 const div = document.createElement('div');
                 div.className = 'payment-card' + (p.status === 'approved' ? ' approved' : '');
-                const amountText = p.amount ? `${p.amount} ብር (+${p.bonus || 0} ቦነስ = ${p.totalCredit} ብር)` : 'የድሮ ክፍያ';
-
-                div.innerHTML = `
-                    <div><strong>👤 ተጫዋች:</strong> ${p.userName}</div>
-                    <div><strong>💵 መጠን:</strong> ${amountText}</div>
-                    <div><strong>📱 ስልክ:</strong> ${p.phone} | <strong>TxID:</strong> ${p.txId}</div>
-                    <div><strong>ሁኔታ:</strong> ${p.status === 'approved' ? '✅ ጸድቋል' : '⏳ በመጠባበቅ ላይ'}</div>
-                `;
-
-                if (p.status !== 'approved') {
-                    const approveBtn = document.createElement('button');
-                    approveBtn.className = 'btn btn-approve';
-                    approveBtn.innerText = '✅ አጽድቅ (Approve)';
-                    approveBtn.onclick = () => approvePayment(id, p.userId, p.totalCredit);
-
-                    const rejectBtn = document.createElement('button');
-                    rejectBtn.className = 'btn btn-reject';
-                    rejectBtn.innerText = '❌ ሰርዝ (Reject)';
-                    rejectBtn.onclick = () => db.ref('payments/' + id).remove();
-
-                    div.appendChild(approveBtn);
-                    div.appendChild(rejectBtn);
-                }
-                list.appendChild(div);
-            });
-        });
-
-        function approvePayment(paymentId, userId, totalCredit) {
-            db.ref('payments/' + paymentId + '/status').set('approved');
-            if (userId && totalCredit) {
-                db.ref('users/' + userId + '/balance').transaction((currentBal) => {
-                    return (currentBal || 0) + Number(totalCredit);
-                });
-            }
-        }
-
-        listenAdminRoom();
-    </script>
-</body>
-</html>
-
-      
-                     
