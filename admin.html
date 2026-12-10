@@ -26,38 +26,58 @@
     </style>
 </head>
 <body>
-
     <h1>🛠️ ETHIO BINGO ADMIN</h1>
-    
-        
+
     <div class="section">
         <h2>🎱 የቢንጎ ቁጥር ማውጫ (1 - 75)</h2>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <button id="adminRoom10Btn" class="btn" style="background:#2ecc71; color:#1a1a2e; flex:1;" onclick="switchAdminRoom('room10')">🎟 መደበኛ (10 ብር)</button>
+            <button id="adminRoom50Btn" class="btn" style="background:#34495e; color:white; flex:1;" onclick="switchAdminRoom('room50')">🔥 ልዩ (50 ብር)</button>
+        </div>
         <div class="current-num" id="latestNumber">--</div>
         <button class="btn btn-call" onclick="callNextNumber()">🎲 ቀጣይ ቁጥር አውጣ</button>
-        <button class="btn btn-reset" onclick="resetGame()">🔄 አዲስ ጨዋታ ጀምር (Reset)</button>
+        <button class="btn btn-reset" onclick="resetGame()">🔄 ይህን ዙር አጽዳ (Reset Room)</button>
         <div class="called-list" id="calledNumbersList"></div>
     </div>
 
     <div class="section">
-        <h2>💳 የክፍያ ጥያቄዎች (Payments)</h2>
+        <h2>💸 የገንዘብ ማውጣት ጥያቄዎች (Withdrawals)</h2>
+        <div id="withdrawalsList">በመጫን ላይ...</div>
+    </div>
+
+    <div class="section">
+        <h2>💳 የዲፖዚት ጥያቄዎች (Payments)</h2>
         <div id="paymentsList">በመጫን ላይ...</div>
     </div>
 
     <script>
         const firebaseConfig = {
-    databaseURL: "https://ethio-bingo-b312b-default-rtdb" + ".firebaseio.com"
-
-            
+            databaseURL: "https://ethio-bingo-b312b-default-rtdb" + ".firebaseio.com"
         };
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
+        let adminRoom = 'room10';
         let calledNumbers = [];
+        let adminRoomRef = null;
 
-        db.ref('game/calledNumbers').on('value', (snap) => {
-            calledNumbers = snap.val() || [];
-            renderCalledNumbers();
-        });
+        function switchAdminRoom(room) {
+            adminRoom = room;
+            document.getElementById('adminRoom10Btn').style.background = (room === 'room10') ? '#2ecc71' : '#34495e';
+            document.getElementById('adminRoom10Btn').style.color = (room === 'room10') ? '#1a1a2e' : 'white';
+            document.getElementById('adminRoom50Btn').style.background = (room === 'room50') ? '#f39c12' : '#34495e';
+            document.getElementById('adminRoom50Btn').style.color = (room === 'room50') ? '#1a1a2e' : 'white';
+            listenAdminRoom();
+        }
+
+        function listenAdminRoom() {
+            if (adminRoomRef) adminRoomRef.off();
+            adminRoomRef = db.ref('rooms/' + adminRoom + '/calledNumbers');
+            adminRoomRef.on('value', (snap) => {
+                calledNumbers = snap.val() || [];
+                renderCalledNumbers();
+            });
+        }
 
         function renderCalledNumbers() {
             const latestEl = document.getElementById('latestNumber');
@@ -99,18 +119,49 @@
             } while (calledNumbers.includes(next));
 
             calledNumbers.push(next);
-            db.ref('game/calledNumbers').set(calledNumbers);
+            db.ref('rooms/' + adminRoom + '/calledNumbers').set(calledNumbers);
         }
 
         function resetGame() {
-            if (confirm('እርግጠኛ ነዎት? የተጠሩ ቁጥሮች እና የተያዙ ካርቴላዎች በሙሉ ይጸዳሉ!')) {
-                db.ref('game/calledNumbers').set([]);
-                db.ref('bookedCartelas').remove();
-                alert('ጨዋታው ለአዲስ ዙር ዝግጁ ሆኗል!');
+            const label = adminRoom === 'room50' ? 'ልዩ (50 ብር)' : 'መደበኛ (10 ብር)';
+            if (confirm('እርግጠኛ ነዎት? የ' + label + ' ጨዋታ ቁጥሮች እና የተያዙ ካርቴላዎች ይጸዳሉ!')) {
+                db.ref('rooms/' + adminRoom + '/calledNumbers').set([]);
+                db.ref('rooms/' + adminRoom + '/bookedCartelas').remove();
+                alert('የ' + label + ' ጨዋታ ለአዲስ ዙር ዝግጁ ሆኗል!');
             }
         }
 
-                db.ref('payments').on('value', (snap) => {
+        // የገንዘብ ማውጣት ጥያቄዎችን ያሳያል
+        db.ref('withdrawals').on('value', (snap) => {
+            const wList = document.getElementById('withdrawalsList');
+            wList.innerHTML = '';
+            const data = snap.val();
+            if (!data) {
+                wList.innerHTML = '<p style="color:#888;">ምንም የገንዘብ ማውጣት ጥያቄ የለም።</p>';
+                return;
+            }
+            Object.entries(data).reverse().forEach(([id, w]) => {
+                const div = document.createElement('div');
+                div.className = 'payment-card' + (w.status === 'paid' ? ' approved' : '');
+                div.innerHTML = `
+                    <div><strong>👤 ተጫዋች:</strong> ${w.userName}</div>
+                    <div><strong>💵 የሚላክ ብር:</strong> <span style="color:#2ecc71; font-weight:bold;">${w.amount} ብር</span></div>
+                    <div><strong>📱 የቴሌብር ቁጥር:</strong> ${w.phone}</div>
+                    <div><strong>ሁኔታ:</strong> ${w.status === 'paid' ? '✅ ተከፍሏል' : '⏳ ክፍያ ይጠብቃል'}</div>
+                `;
+                if (w.status !== 'paid') {
+                    const paidBtn = document.createElement('button');
+                    paidBtn.className = 'btn btn-approve';
+                    paidBtn.innerText = '✅ በቴሌብር ልኬያለሁ (Mark Paid)';
+                    paidBtn.onclick = () => db.ref('withdrawals/' + id + '/status').set('paid');
+                    div.appendChild(paidBtn);
+                }
+                wList.appendChild(div);
+            });
+        });
+
+        // የዲፖዚት ጥያቄዎችን ያሳያል
+        db.ref('payments').on('value', (snap) => {
             const list = document.getElementById('paymentsList');
             list.innerHTML = '';
             const data = snap.val();
@@ -123,12 +174,10 @@
                 const div = document.createElement('div');
                 div.className = 'payment-card' + (p.status === 'approved' ? ' approved' : '');
                 const amountText = p.amount ? `${p.amount} ብር (+${p.bonus || 0} ቦነስ = ${p.totalCredit} ብር)` : 'የድሮ ክፍያ';
-                const cartelaText = (p.cartelas && p.cartelas.length > 0) ? p.cartelas.join(', ') : 'የለም';
 
                 div.innerHTML = `
                     <div><strong>👤 ተጫዋች:</strong> ${p.userName}</div>
                     <div><strong>💵 መጠን:</strong> ${amountText}</div>
-                    <div><strong>🎟 ካርቴላዎች:</strong> ${cartelaText}</div>
                     <div><strong>📱 ስልክ:</strong> ${p.phone} | <strong>TxID:</strong> ${p.txId}</div>
                     <div><strong>ሁኔታ:</strong> ${p.status === 'approved' ? '✅ ጸድቋል' : '⏳ በመጠባበቅ ላይ'}</div>
                 `;
@@ -137,12 +186,12 @@
                     const approveBtn = document.createElement('button');
                     approveBtn.className = 'btn btn-approve';
                     approveBtn.innerText = '✅ አጽድቅ (Approve)';
-                    approveBtn.onclick = () => approvePayment(id, p.userId, p.totalCredit, p.cartelas);
+                    approveBtn.onclick = () => approvePayment(id, p.userId, p.totalCredit);
 
                     const rejectBtn = document.createElement('button');
                     rejectBtn.className = 'btn btn-reject';
                     rejectBtn.innerText = '❌ ሰርዝ (Reject)';
-                    rejectBtn.onclick = () => rejectPayment(id, p.cartelas);
+                    rejectBtn.onclick = () => db.ref('payments/' + id).remove();
 
                     div.appendChild(approveBtn);
                     div.appendChild(rejectBtn);
@@ -151,37 +200,19 @@
             });
         });
 
-        function approvePayment(paymentId, userId, totalCredit, cartelas) {
-            const updates = {};
-            updates['payments/' + paymentId + '/status'] = 'approved';
-
+        function approvePayment(paymentId, userId, totalCredit) {
+            db.ref('payments/' + paymentId + '/status').set('approved');
             if (userId && totalCredit) {
                 db.ref('users/' + userId + '/balance').transaction((currentBal) => {
                     return (currentBal || 0) + Number(totalCredit);
                 });
             }
-
-            if (cartelas && cartelas.length > 0) {
-                cartelas.forEach(c => {
-                    updates['bookedCartelas/' + c + '/status'] = 'approved';
-                });
-            }
-            db.ref().update(updates);
         }
 
-        function rejectPayment(paymentId, cartelas) {
-            if (confirm('ክፍያውን ሰርዘው ካርቴላዎቹን ነጻ ማድረግ ይፈልጋሉ?')) {
-                const updates = {};
-                updates['payments/' + paymentId] = null;
-                if (cartelas && cartelas.length > 0) {
-                    cartelas.forEach(c => {
-                        updates['bookedCartelas/' + c] = null;
-                    });
-                }
-                db.ref().update(updates);
-            }
-        }
+        listenAdminRoom();
     </script>
 </body>
 </html>
- 
+
+      
+                     
