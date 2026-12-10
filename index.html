@@ -628,7 +628,34 @@
             }
         }
 
-        initCartelaGrid();
+        initCartelaGrid();        function checkAutoBingo(cardNum) {
+            const cells = Array.from(document.querySelectorAll('#board .cell'));
+            if (cells.length !== 25) return;
+            const grid = [];
+            for (let r = 0; r < 5; r++) grid.push(cells.slice(r * 5, r * 5 + 5));
+
+            const isValid = (cell) => {
+                if (!cell.classList.contains('marked')) return false;
+                if (cell.innerText === 'FREE') return true;
+                return currentCalledList.includes(Number(cell.innerText));
+            };
+
+            let won = false;
+            for (let i = 0; i < 5; i++) {
+                if (grid[i].every(isValid) || [0,1,2,3,4].map(r => grid[r][i]).every(isValid)) won = true;
+            }
+            if ([0,1,2,3,4].map(i => grid[i][i]).every(isValid) || [0,1,2,3,4].map(i => grid[i][4 - i]).every(isValid)) won = true;
+
+            if (won) {
+                const winnerRef = db.ref('rooms/' + currentRoom + '/winner');
+                winnerRef.once('value', (snap) => {
+                    if (snap.exists()) return;
+                    const userName = currentUser ? currentUser.first_name : 'ተጫዋች';
+                    winnerRef.set({ name: userName, userId: currentUserId, cartela: cardNum, timestamp: Date.now() });
+                });
+            }
+        }
+
         generateBoardForCartela(1);
         listenToRoomData();
     </script>
