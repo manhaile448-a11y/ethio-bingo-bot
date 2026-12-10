@@ -267,7 +267,22 @@ fetch(apiUrl, {
             }).catch(() => alert('ስህተት ተፈጥሯል፣ እንደገና ይሞክሩ።'));
         }
     </script>
-</body>
+</body><!-- የቴሌብር ክፍያ መሙያ ሞዳል (Modal) -->
+<div id="telebirrModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center;">
+  <div style="background:#1e293b; color:white; padding:20px; border-radius:12px; width:85%; max-width:350px; text-align:center;">
+    <h3 style="margin-top:0; color:#22c55e;">💳 የቴሌብር ዲፖዚት</h3>
+    <p style="font-size:13px; color:#cbd5e1;">ገንዘቡን ወደ <b>09XXXXXXXX</b> (ስምህ) ከላኩ በኋላ መረጃውን ከታች ያስገቡ፦</p>
+    
+    <input type="number" id="depositAmount" placeholder="የብር መጠን (ለምሳሌ: 100)" style="width:90%; padding:10px; margin:8px 0; border-radius:6px; border:none;">
+    <input type="text" id="txId" placeholder="የቴሌብር ትራንዛክሽን ID (ለምሳሌ: BGH78...)" style="width:90%; padding:10px; margin:8px 0; border-radius:6px; border:none;">
+    
+    <div style="margin-top:15px; display:flex; gap:10px; justify-content:center;">
+      <button onclick="sendPaymentToAdmin()" style="background:#22c55e; color:white; border:none; padding:10px 20px; border-radius:6px; font-weight:bold; cursor:pointer;">ላክ (Submit)</button>
+      <button onclick="closeTelebirrModal()" style="background:#ef4444; color:white; border:none; padding:10px 15px; border-radius:6px; cursor:pointer;">ዝጋ</button>
+    </div>
+  </div>
+</div>
+
 </html>
 
         
