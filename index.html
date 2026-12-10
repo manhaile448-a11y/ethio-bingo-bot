@@ -299,7 +299,7 @@
             btn.disabled = true;
             btn.innerText = '⏳ በመላክ ላይ...';
 
-            const apiUrl = 'https://telegram.org' + BOT_TOKEN + '/sendMessage';
+            const apiUrl = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
 
             try {
                 await db.ref('payments').push({
