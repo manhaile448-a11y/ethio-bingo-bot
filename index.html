@@ -157,6 +157,7 @@
     <h3>የእርስዎ ካርቴላ</h3>
     <div class="board" id="board"></div>
     <button class="btn" onclick="generateBoard()">🔄 አዲስ ካርቴላ (New Card)</button>
+    <button class="btn" style="background: #f39c12; color: #1a1a2e; font-size: 18px;" onclick="claimBingo()">🎉 BINGO! (አሸንፌያለሁ)</button>
 
     <div class="modal" id="payModal">
         <div class="modal-content">
@@ -357,8 +358,7 @@
 
         initCartelaGrid();
         generateBoard();
-             initCartelaGrid();
-        generateBoard();
+        
 
         db.ref('game/calledNumbers').on('value', (snap) => {
             const nums = snap.val() || [];
