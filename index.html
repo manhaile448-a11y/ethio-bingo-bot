@@ -187,24 +187,22 @@
         const BOT_TOKEN ="9256786879:AAHqSLzfSDr2iA3jPq7yo7Op3o9MvziUc0";
         const ADMIN_CHAT_ID ="8367755342";
 
-        // ቴሌግራም ዌብ አፕ ማስጀመሪያ
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-
-        let selectedCartelas = [];
-
-        // ካርቴላ ቁጥሮችን መፍጠር (1 እስከ 20)
-        function initCartelaGrid() {
-            const grid = document.getElementById('cartelaGrid');
-            grid.innerHTML = '';
-            for (let i = 1; i <= 20; i++) {
-                const btn = document.createElement('button');
-                btn.className = 'c-btn';
-                btn.innerText = i;
-                btn.onclick = () => toggleCartela(i, btn);
-                grid.appendChild(btn);
-            }
-        }
+       function initCartelaGrid() {
+    const grid = document.getElementById('cartelaGrid');
+    grid.innerHTML = '';
+    for (let i = 1; i <= 20; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'c-btn';
+        btn.innerText = i;
+        btn.onclick = () => toggleCartela(i, btn);
+        grid.appendChild(btn);
+    }
+}
+ 
+        
+          
+            
+        
 
         function toggleCartela(num, btn) {
             if (selectedCartelas.includes(num)) {
