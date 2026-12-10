@@ -210,3 +210,43 @@
             Object.entries(data).reverse().forEach(([id, p]) => {
                 const div = document.createElement('div');
                 div.className = 'payment-card' + (p.status === 'approved' ? ' approved' : '');
+                const amountText = p.amount ? `${p.amount} ብር (+${p.bonus || 0} ቦነስ = ${p.totalCredit} ብር)` : 'የድሮ ክፍያ';
+
+                div.innerHTML = `
+                    <div><strong>👤 ተጫዋች:</strong> ${p.userName}</div>
+                    <div><strong>💵 መጠን:</strong> ${amountText}</div>
+                    <div><strong>📱 ስልክ:</strong> ${p.phone} | <strong>TxID:</strong> ${p.txId}</div>
+                    <div><strong>ሁኔታ:</strong> ${p.status === 'approved' ? '✅ ጸድቋል' : '⏳ በመጠባበቅ ላይ'}</div>
+                `;
+
+                if (p.status !== 'approved') {
+                    const approveBtn = document.createElement('button');
+                    approveBtn.className = 'btn btn-approve';
+                    approveBtn.innerText = '✅ አጽድቅ (Approve)';
+                    approveBtn.onclick = () => approvePayment(id, p.userId, p.totalCredit);
+
+                    const rejectBtn = document.createElement('button');
+                    rejectBtn.className = 'btn btn-reject';
+                    rejectBtn.innerText = '❌ ሰርዝ (Reject)';
+                    rejectBtn.onclick = () => db.ref('payments/' + id).remove();
+
+                    div.appendChild(approveBtn);
+                    div.appendChild(rejectBtn);
+                }
+                list.appendChild(div);
+            });
+        });
+
+        function approvePayment(paymentId, userId, totalCredit) {
+            db.ref('payments/' + paymentId + '/status').set('approved');
+            if (userId && totalCredit) {
+                db.ref('users/' + userId + '/balance').transaction((currentBal) => {
+                    return (currentBal || 0) + Number(totalCredit);
+                });
+            }
+        }
+
+        listenAdminRoom();
+    </script>
+</body>
+</html>
