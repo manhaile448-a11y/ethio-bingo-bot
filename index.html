@@ -140,16 +140,30 @@
     </style>
 </head>
 <body>
-    <h1>🇪🇹 ETHIO BINGO</h1>
-    <p class="subtitle">ካርቴላ ይምረጡና ክፍያ ይፈጽሙ</p>
+             <h1>🇪🇹 ETHIO BINGO</h1>
+    <p class="subtitle">ካርቴላ ይምረጡና ይጫወቱ</p>
 
     <div style="background:#16213e; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #2ecc71; font-weight:bold; max-width:350px; margin-left:auto; margin-right:auto;">
         💰 ቀሪ ሂሳብ (Balance): <span id="userBalance" style="color:#2ecc71;">0</span> ብር
     </div>
+
     <div style="display:flex; gap:8px; max-width:350px; margin:0 auto 12px auto;">
         <button class="btn btn-pay" style="margin:0; font-size:14px;" onclick="openPayModal()">➕ ዲፖዚት (Deposit)</button>
-        <button class="btn" style="margin:0; background:#e67e22; font-size:14px;" onclick="openWithdrawModal()">💸 ገንዘብ አውጣ (Withdraw)</button>
+        <button class="btn" style="margin:0; background:#e67e22; font-size:14px;" onclick="openWithdrawModal()">💸 ገንዘብ አውጣ</button>
     </div>
+
+    <div style="background:#16213e; padding:10px; border-radius:10px; margin-bottom:12px; border:1px solid #3498db; max-width:350px; margin-left:auto; margin-right:auto;">
+        <div style="font-size:13px; color:#bdc3c7; margin-bottom:6px;">🎮 የጨዋታ አይነት ይምረጡ፦</div>
+        <div style="display:flex; gap:8px;">
+            <button id="room10Btn" class="btn" style="margin:0; background:#2ecc71; color:#1a1a2e; font-size:13px;" onclick="switchRoom('room10')">🎟 መደበኛ (10 ብር)</button>
+            <button id="room50Btn" class="btn" style="margin:0; background:#0f3460; color:white; font-size:13px;" onclick="switchRoom('room50')">🔥 ልዩ ጨዋታ (50 ብር)</button>
+        </div>
+        <div id="specialTimerBox" style="display:none; margin-top:8px; padding:8px; background:#0f3460; border-radius:6px; border:1px dashed #f39c12;">
+            <div style="font-size:12px; color:#f39c12;">⏳ በየ3 ቀኑ 10:00 ሰዓት የሚጀምር ልዩ ዙር</div>
+            <div id="countdownDisplay" style="font-size:15px; font-weight:bold; color:#00e676; margin-top:2px;">በመቁጠር ላይ...</div>
+        </div>
+    </div>
+
     <div style="background:#0f3460; padding:12px; border-radius:10px; margin-bottom:15px; border:1px solid #f39c12; max-width:350px; margin-left:auto; margin-right:auto;">
         <div style="font-size:13px; color:#bdc3c7;">🎱 አሁን የወጣ ቁጥር (Live Call)</div>
         <div id="liveNumber" style="font-size:38px; font-weight:bold; color:#2ecc71; margin:4px 0;">--</div>
@@ -160,7 +174,7 @@
     <div class="cartela-section">
         <h3>ካርቴላ ይምረጡ (1 - 400)</h3>
         <div class="cartela-grid" id="cartelaGrid"></div>
-        <button class="btn btn-pay" onclick="openPayModal()">💳 ዲፖዚት / ክፍያ ለመፈጸም</button>
+        <button id="buyCardBtn" class="btn" style="background:#3498db;" onclick="buyWithBalance()">🎟 በቀሪ ሂሳብ ካርቴላ ግዛ (10 ብር)</button>
     </div>
 
     <h3 id="cartelaTitle">የእርስዎ ካርቴላ #1</h3>
@@ -183,6 +197,17 @@
         </div>
     </div>
 
+    <div class="modal" id="withdrawModal">
+        <div class="modal-content">
+            <h2>💸 ገንዘብ ማውጫ (Withdraw)</h2>
+            <p style="font-size: 13px; color: #bdc3c7; margin-bottom:8px;">የሚላክበትን የቴሌብር ስልክ ቁጥርና የብር መጠን ያስገቡ (ዝቅተኛው 50 ብር)፦</p>
+            <input type="number" id="withdrawAmount" placeholder="የብር መጠን (ለምሳሌ: 100)">
+            <input type="tel" id="withdrawPhone" placeholder="የቴሌብር ስልክ ቁጥር (09...)">
+            <button class="btn btn-pay" id="submitWithdrawBtn" onclick="requestWithdraw()">✅ ጥያቄውን ላክ</button>
+            <button class="btn close-btn" onclick="closeWithdrawModal()">❌ ዝጋ</button>
+        </div>
+    </div>
+
     <script>
         const firebaseConfig = {
             databaseURL: "https://ethio-bingo-b312b-default-rtdb" + ".firebaseio.com"
@@ -192,7 +217,6 @@
 
         const BOT_TOKEN = "9256786879:AAHqSL-zfSDr2iA3jPq7yo7Op3o9MvziUc0";
         const ADMIN_CHAT_ID = "8367755342";
-        const TICKET_PRICE = 20;
 
         const tg = window.Telegram.WebApp;
         tg.expand();
@@ -200,14 +224,54 @@
         const currentUser = tg.initDataUnsafe?.user;
         const currentUserId = currentUser ? String(currentUser.id) : 'guest_user';
 
-        // የተጫዋቹን ቀሪ ሂሳብ በቀጥታ ያሳያል
+        let currentWalletBalance = 0;
         db.ref('users/' + currentUserId + '/balance').on('value', (snap) => {
-            document.getElementById('userBalance').innerText = snap.val() || 0;
+            currentWalletBalance = Number(snap.val()) || 0;
+            document.getElementById('userBalance').innerText = currentWalletBalance;
         });
 
+        let currentRoom = 'room10';
+        let TICKET_PRICE = 10;
         let selectedCartelas = [];
         let bookedCartelas = [];
         let currentCalledList = [];
+
+        function switchRoom(room) {
+            currentRoom = room;
+            TICKET_PRICE = (room === 'room50') ? 50 : 10;
+            selectedCartelas = [];
+
+            document.getElementById('room10Btn').style.background = (room === 'room10') ? '#2ecc71' : '#0f3460';
+            document.getElementById('room10Btn').style.color = (room === 'room10') ? '#1a1a2e' : 'white';
+            document.getElementById('room50Btn').style.background = (room === 'room50') ? '#f39c12' : '#0f3460';
+            document.getElementById('room50Btn').style.color = (room === 'room50') ? '#1a1a2e' : 'white';
+
+            document.getElementById('specialTimerBox').style.display = (room === 'room50') ? 'block' : 'none';
+            document.getElementById('buyCardBtn').innerText = '🎟 በቀሪ ሂሳብ ካርቴላ ግዛ (' + TICKET_PRICE + ' ብር)';
+
+            listenToRoomData();
+        }
+
+        function updateSpecialCountdown() {
+            const now = new Date();
+            const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+            const anchor = Date.UTC(2026, 11, 10, 13, 0, 0);
+            let elapsed = now.getTime() - anchor;
+            let remaining = threeDaysMs - (elapsed % threeDaysMs);
+            if (remaining < 0) remaining += threeDaysMs;
+
+            const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((remaining / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((remaining / (1000 * 60)) % 60);
+            const secs = Math.floor((remaining / 1000) % 60);
+
+            const el = document.getElementById('countdownDisplay');
+            if (el) {
+                el.innerText = `${days} ቀን : ${hours} ሰዓት : ${mins} ደቂቃ : ${secs} ሰከንድ`;
+            }
+        }
+        setInterval(updateSpecialCountdown, 1000);
+        updateSpecialCountdown();
 
         function initCartelaGrid() {
             const grid = document.getElementById('cartelaGrid');
@@ -235,244 +299,42 @@
             }
         }
 
-        db.ref('bookedCartelas').on('value', (snapshot) => {
-            const data = snapshot.val() || {};
-            bookedCartelas = Object.keys(data).map(Number);
-            
-            const totalPrize = Math.floor(bookedCartelas.length * TICKET_PRICE * 0.8);
-            const prizeEl = document.getElementById('prizePool');
-            if (prizeEl) prizeEl.innerText = '🏆 የሽልማት መጠን: ' + totalPrize + ' ብር (' + bookedCartelas.length + ' ካርቴላ)';
+        let bookedRef = null;
+        let calledRef = null;
 
-            for (let i = 1; i <= 400; i++) {
-                const btn = document.getElementById('cartela-' + i);
-                if (btn) {
-                    if (bookedCartelas.includes(i)) {
-                        btn.classList.add('booked');
-                        btn.disabled = true;
-                        selectedCartelas = selectedCartelas.filter(n => n !== i);
-                    } else {
-                        btn.classList.remove('booked');
-                        btn.disabled = false;
+        function listenToRoomData() {
+            if (bookedRef) bookedRef.off();
+            if (calledRef) calledRef.off();
+
+            bookedRef = db.ref('rooms/' + currentRoom + '/bookedCartelas');
+            bookedRef.on('value', (snapshot) => {
+                const data = snapshot.val() || {};
+                bookedCartelas = Object.keys(data).map(Number);
+
+                const totalPrize = Math.floor(bookedCartelas.length * TICKET_PRICE * 0.8);
+                const prizeEl = document.getElementById('prizePool');
+                if (prizeEl) {
+                    const roomLabel = currentRoom === 'room50' ? 'ልዩ 50 ብር' : 'መደበኛ 10 ብር';
+                    prizeEl.innerText = `🏆 የሽልማት መጠን (${roomLabel}): ${totalPrize} ብር (${bookedCartelas.length} ካርቴላ)`;
+                }
+
+                for (let i = 1; i <= 400; i++) {
+                    const btn = document.getElementById('cartela-' + i);
+                    if (btn) {
+                        btn.style.background = '#0f3460';
+                        btn.style.color = 'white';
+                        if (bookedCartelas.includes(i)) {
+                            btn.classList.add('booked');
+                            btn.disabled = true;
+                        } else {
+                            btn.classList.remove('booked');
+                            btn.disabled = false;
+                        }
                     }
                 }
-            }
-        });
-
-        function seededRandom(seed) {
-            let x = Math.sin(seed++) * 10000;
-            return x - Math.floor(x);
-        }
-
-        function generateBoardForCartela(cartelaNum) {
-            const titleEl = document.getElementById('cartelaTitle');
-            if (titleEl) titleEl.innerText = '🎟 የእርስዎ ካርቴላ #' + cartelaNum;
-
-            const board = document.getElementById('board');
-            board.innerHTML = '';
-            const letters = ['B', 'I', 'N', 'G', 'O'];
-            
-            letters.forEach(l => {
-                const div = document.createElement('div');
-                div.className = 'header';
-                div.innerText = l;
-                board.appendChild(div);
             });
 
-            let seed = cartelaNum * 997;
-            const ranges = [[1,15], [16,30], [31,45], [46,60], [61,75]];
-            let cols = ranges.map(([min, max]) => {
-                let nums = [];
-                while (nums.length < 5) {
-                    seed++;
-                    let r = Math.floor(seededRandom(seed) * (max - min + 1)) + min;
-                    if (!nums.includes(r)) nums.push(r);
-                }
-                return nums;
-            });
 
-            for (let row = 0; row < 5; row++) {
-                for (let col = 0; col < 5; col++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'cell';
-                    if (row === 2 && col === 2) {
-                        cell.innerText = 'FREE';
-                        cell.classList.add('free', 'marked');
-                    } else {
-                        cell.innerText = cols[col][row];
-                        cell.onclick = () => cell.classList.toggle('marked');
-                    }
-                    board.appendChild(cell);
-                }
-            }
-        }
-
-        function openPayModal() {
-            document.getElementById('payModal').style.display = 'flex';
-        }
-
-        function closePayModal() {
-            document.getElementById('payModal').style.display = 'none';
-        }
-
-        async function sendPayment() {
-            const amount = Number(document.getElementById('depositAmount').value);
-            const phone = document.getElementById('userPhone').value.trim();
-            const tx = document.getElementById('txId').value.trim();
-            const btn = document.getElementById('submitPayBtn');
-
-            if (!amount || amount <= 0 || !phone || !tx) {
-                alert('እባክዎ የብር መጠን፣ ስልክ ቁጥር እና Transaction ID በትክክል ያስገቡ!');
-                return;
-            }
-
-            const bonus = amount >= 100 ? 10 : 0;
-            const totalCredit = amount + bonus;
-            const userName = currentUser ? currentUser.first_name + ' (@' + (currentUser.username || 'NoUsername') + ')' : 'ያልታወቀ ተጫዋች';
-
-            const msg = '💰 አዲስ የቴሌብር ዲፖዚት ጥያቄ!\n\n' +
-                        '👤 ተጫዋች: ' + userName + '\n' +
-                        '💵 የከፈለው ብር: ' + amount + ' ብር\n' +
-                        '🎁 ቦነስ: +' + bonus + ' ብር (ጠቅላላ: ' + totalCredit + ' ብር)\n' +
-                        '🎟 የተመረጡ ካርቴላዎች: ' + (selectedCartelas.length ? selectedCartelas.join(', ') : 'የለም') + '\n' +
-                        '📱 ስልክ ቁጥር: ' + phone + '\n' +
-                        '🧾 Transaction ID: ' + tx;
-
-            btn.disabled = true;
-            btn.innerText = '⏳ በመላክ ላይ...';
-
-            const apiUrl = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
-
-            try {
-                await db.ref('payments').push({
-                    userId: currentUserId,
-                    userName: userName,
-                    amount: amount,
-                    bonus: bonus,
-                    totalCredit: totalCredit,
-                    cartelas: selectedCartelas,
-                    phone: phone,
-                    txId: tx,
-                    status: 'pending',
-                    timestamp: Date.now()
-                });
-
-                if (selectedCartelas.length > 0) {
-                    const updates = {};
-                    selectedCartelas.forEach(c => {
-                        updates['bookedCartelas/' + c] = {
-                            userId: currentUserId,
-                            userName: userName,
-                            status: 'pending'
-                        };
-                    });
-                    await db.ref().update(updates);
-                }
-
-                                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: ADMIN_CHAT_ID,
-                        text: msg
-                    })
-                });
-
-                const result = await response.json();
-
-                if (result.ok) {
-                    alert('✅ ጥያቄዎ ተልኳል! አድሚኑ ሲያጸድቀው ' + totalCredit + ' ብር ወደ ሂሳብዎ ይገባል።');
-                    document.getElementById('depositAmount').value = '';
-                    document.getElementById('userPhone').value = '';
-                    document.getElementById('txId').value = '';
-                    selectedCartelas = [];
-                    closePayModal();
-                } else {
-                    alert('❌ ስህተት ተፈጥሯል: ' + result.description);
-                }
-            } catch (err) {
-                alert('❌ ስህተት: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = '✅ ለማጽደቅ ላክ';
-            }
-        }
-
-        function speakNumber(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const msg = new SpeechSynthesisUtterance(text);
-                msg.lang = 'en-US';
-                msg.rate = 0.9;
-                window.speechSynthesis.speak(msg);
-            }
-        }
-
-        db.ref('game/calledNumbers').on('value', (snap) => {
-            const nums = snap.val() || [];
-            currentCalledList = nums;
-            const liveEl = document.getElementById('liveNumber');
-            const recentEl = document.getElementById('recentNumbers');
-            if (nums.length === 0) {
-                liveEl.innerText = '--';
-                recentEl.innerText = 'ጨዋታው እስኪጀምር ይጠብቁ...';
-                return;
-            }
-            const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
-            const last = nums[nums.length - 1];
-            liveEl.innerText = getL(last) + '-' + last;
-            speakNumber(getL(last) + ' ' + last);
-            
-            const lastFive = nums.slice(-6, -1).reverse().map(n => getL(n) + n);
-            recentEl.innerText = lastFive.length ? 'ቀድመው የወጡ: ' + lastFive.join(', ') : '';
-        });
-
-        async function claimBingo() {
-            const markedCells = Array.from(document.querySelectorAll('.cell.marked'))
-                                     .map(c => c.innerText)
-                                     .filter(t => t !== 'FREE');
-
-            if (markedCells.length < 4) {
-                alert('❌ ቢንጎ ለማለት ቢያንስ 4 ቁጥሮችን (ከመሃሉ FREE ጋር 5) መሙላት አለብዎት!');
-                return;
-            }
-
-            if (!confirm('🎉 እርግጠኛ ነዎት ቢንጎ አሸንፈዋል? መረጃዎ ለአድሚኑ ይላካል።')) return;
-
-            const userName = currentUser ? currentUser.first_name + ' (@' + (currentUser.username || 'NoUsername') + ')' : 'ያልታወቀ ተጫዋች';
-
-            const winMsg = '🏆🚨 BINGO WINNER ALERT! 🚨🏆\n\n' +
-                           '👤 ተጫዋች: ' + userName + '\n' +
-                           '✅ የሞላቸው ቁጥሮች: ' + markedCells.join(', ') + '\n' +
-                           '🎱 እስካሁን የወጡ ቁጥሮች ብዛት: ' + currentCalledList.length;
-
-            const apiUrl = 'https://api.' + 'telegram.org/bot' + BOT_TOKEN + '/sendMessage';
-
-            try {
-                await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        chat_id: ADMIN_CHAT_ID,
-                        text: winMsg
-                    })
-                });
-                alert('🎉 የቢንጎ ጥያቄዎ ለአድሚኑ ተልኳል! አድሚኑ አረጋግጦ ሽልማትዎን ይሰጥዎታል።');
-            } catch (err) {
-                alert('❌ ስህተት ተፈጥሯል: ' + err.message);
-            }
-        }
-
-        initCartelaGrid();
-        generateBoardForCartela(1);
-    </script>
-</body>
-</html>
-
-
-       
-        
- 
-    
      
 
 
