@@ -244,28 +244,42 @@
                     return (currentBal || 0) + Number(totalCredit);
                 });
             }
+        }     adminWinnerRef = db.ref('rooms/' + adminRoom + '/winner');
+    adminWinnerRef.on('value', async (snap) => {
+        const win = snap.val();
+        if (win && win.name) {
+            if (autoCallTimer) toggleAutoCall();
+
+            // 1. የአሸናፊነት ድምጽ (Win Sound) ማሰማት
+            try {
+                const winAudio = new Audio('https://mixkit.co');
+                winAudio.play();
+            } catch (e) {}
+
+            // 2. የሽልማት ገንዘብ በራሱ ወደ አሸናፊው ባላንስ እንዲገባ (80% ሽልማት)
+            if (win.userId && !win.paid) {
+                await db.ref('rooms/' + adminRoom + '/winner/paid').set(true);
+                const bookedSnap = await db.ref('rooms/' + adminRoom + '/bookedCartelas').once('value');
+                const bookedCount = Object.keys(bookedSnap.val() || {}).length;
+                const ticketPrice = (adminRoom === 'room50') ? 50 : 10;
+                const prizeAmount = Math.floor(bookedCount * ticketPrice * 0.8);
+
+                if (prizeAmount > 0) {
+                    const userBalRef = db.ref('users/' + win.userId + '/balance');
+                    userBalRef.transaction((currentBal) => (currentBal || 0) + prizeAmount);
+                }
+            }
+
+            // 3. ከ10 ሰከንድ በኋላ አዲስ ጨዋታ እንዲጀምር ቦርዱን ማጽዳት
+            setTimeout(async () => {
+                await db.ref('rooms/' + adminRoom + '/calledNumbers').set([]);
+                await db.ref('rooms/' + adminRoom + '/bookedCartelas').set(null);
+                await db.ref('rooms/' + adminRoom + '/winner').set(null);
+                if (!autoCallTimer) toggleAutoCall();
+            }, 10000);
         }
-// አሸናፊ ሲገኝ Auto-Call በራሱ እንዲቆም እና ከ10 ሰከንድ በኋላ አዲስ ጨዋታ እንዲጀምር
-db.ref('rooms/' + adminRoom + '/winner').on('value', (snapshot) => {
-  if (snapshot.exists() && snapshot.val() !== null) {
-    // Auto-Call እየሰራ ከሆነ ያቆመዋል
-    if (autoCallTimer) {
-      toggleAutoCall();
-    }
-    
-    // ከ10 ሰከንድ በኋላ ቦርዱን በራሱ አጽድቶ አዲስ ጨዋታ ይጀምራል
-    setTimeout(() => {
-      db.ref('rooms/' + adminRoom + '/calledNumbers').set([]);
-      db.ref('rooms/' + adminRoom + '/winner').set(null);
-      db.ref('rooms/' + adminRoom + '/currentNumber').set(null);
-      
-      // እንደገና በራሱ መጥራት ይጀምራል
-      if (!autoCallTimer) {
-        toggleAutoCall();
-      }
-    }, 10000);
-  }
-});
+    });
+
         listenAdminRoom();
     </script>
 </body>
