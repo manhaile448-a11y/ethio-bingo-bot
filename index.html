@@ -193,15 +193,10 @@
     tg.expand();
 
     // ⚠️ እዚህ ጋር የእርስዎን ትክክለኛ Firebase Config እና Bot መረጃ ያስገቡ
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_https://firebaseapp.com",
-      databaseURL: "https://YOUR_https://firebaseio.com",
-      projectId: "YOUR_PROJECT",
-      storageBucket: "YOUR_https://appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+   const firebaseConfig = {
+            databaseURL: "https://ethio-bingo-b312b-default-rtdb" + ".firebaseio.com"
     };
+   
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
