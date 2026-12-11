@@ -349,13 +349,13 @@
 
       document.getElementById('selectionScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
+       
+      document.getElementById('selectionScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
       buildMasterBoard();
-      renderActivePlayCards();
-    }      buildMasterBoard();
       renderActivePlayCards();
       applyCalledNumbersUI();
     }
-
     function buildMasterBoard() {
       const mGrid = document.getElementById('masterBoardGrid');
       mGrid.innerHTML = '';
