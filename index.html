@@ -246,6 +246,7 @@
       }
       return grid;
     }
+     let selectionTimerInterval = null;
 
     function enterRoom(room, fee) {
       currentRoom = room;
@@ -257,6 +258,24 @@
 
       buildSelectionGrid();
       listenToRoom();
+
+      let timeLeft = 15;
+      document.getElementById('selTimer').innerText = timeLeft + 's';
+      if (selectionTimerInterval) clearInterval(selectionTimerInterval);
+      
+      selectionTimerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('selTimer').innerText = timeLeft + 's';
+        
+        if (timeLeft <= 0) {
+          clearInterval(selectionTimerInterval);
+          if (selectedCartelas.length > 0) {
+            confirmAndPlay();
+          } else {
+            alert("የመምረጫ ሰዓት አልቋል! እባክዎ ካርቴላ ይምረጡ።");
+          }
+        }
+      }, 1000);
     }
 
     function buildSelectionGrid() {
