@@ -390,12 +390,7 @@
         document.getElementById('statPlayers').innerText = count;
         updateSelectionUI();
       });
-      db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
-        const raw = snap.val();
-        calledNumbers = raw ? (Array.isArray(raw) ? raw.map(Number) : Object.values(raw).map(Number)) : [];
-        applyCalledNumbersUI();
-      });
-    }
+       
      
           db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
         const raw = snap.val();
