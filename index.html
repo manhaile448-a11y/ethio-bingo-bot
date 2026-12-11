@@ -396,9 +396,11 @@
         applyCalledNumbersUI();
       });
     }
-
-    function applyCalledNumbersUI() {
-      document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
+     
+         
+     
+  function applyCalledNumbersUI() {
+   document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
 
       document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
       calledNumbers.forEach((n, idx) => {
