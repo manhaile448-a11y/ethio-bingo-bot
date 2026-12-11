@@ -476,7 +476,7 @@
         status: 'pending'
       });
 
-      fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+      fetch(`https://api.telegram.org{BOT_TOKEN}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
