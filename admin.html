@@ -245,15 +245,25 @@
                 });
             }
         }
-// አሸናፊ ሲገኝ Auto-Call በራሱ እንዲቆም
-db.ref(`rooms/${currentRoom}/winner`).on('value', (snapshot) => {
+// አሸናፊ ሲገኝ Auto-Call በራሱ እንዲቆም እና ከ10 ሰከንድ በኋላ አዲስ ጨዋታ እንዲጀምር
+db.ref('rooms/' + adminRoom + '/winner').on('value', (snapshot) => {
   if (snapshot.exists() && snapshot.val() !== null) {
-    clearInterval(autoCallInterval); // ቁጥር መጥራቱን ያቆማል
-    // ከ10 ሰከንድ በኋላ ቦርዱን አጽድቶ አዲስ ጨዋታ እንዲጀምር ከፈለጉ፦
+    // Auto-Call እየሰራ ከሆነ ያቆመዋል
+    if (autoCallTimer) {
+      toggleAutoCall();
+    }
+    
+    // ከ10 ሰከንድ በኋላ ቦርዱን በራሱ አጽድቶ አዲስ ጨዋታ ይጀምራል
     setTimeout(() => {
-      resetRoom(); // የእርስዎን የ Reset ተግባር ይጠራል
-      startAutoCall(); // እንደገና መጥራት ይጀምራል
-    }, 10000); 
+      db.ref('rooms/' + adminRoom + '/calledNumbers').set([]);
+      db.ref('rooms/' + adminRoom + '/winner').set(null);
+      db.ref('rooms/' + adminRoom + '/currentNumber').set(null);
+      
+      // እንደገና በራሱ መጥራት ይጀምራል
+      if (!autoCallTimer) {
+        toggleAutoCall();
+      }
+    }, 10000);
   }
 });
         listenAdminRoom();
