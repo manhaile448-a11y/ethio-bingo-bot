@@ -340,7 +340,8 @@
             calledRef = db.ref('rooms/' + currentRoom + '/calledNumbers');
             calledRef.on('value', (snap) => {
                 const nums = snap.val() || [];
-                currentCalledList = nums;    // 1. የተጠሩትን ቁጥሮች በተጫዋቹ ካርቴላ ላይ በራሱ እንዲያጠቁር (Auto-Mark)
+                currentCalledList = nums;   
+       // 1. የተጠሩትን ቁጥሮች በተጫዋቹ ካርቴላ ላይ በራሱ እንዲያጠቁር (Auto-Mark)
     document.querySelectorAll('.cell').forEach(cell => {
       const val = Number(cell.innerText);
       if (nums.includes(val)) {
