@@ -332,7 +332,10 @@
       if (selectedCartelas.length === 0) {
         alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
         return;
-      }
+     
+   }     
+     if (selectionTimerInterval) clearInterval(selectionTimerInterval);
+
       const totalCost = selectedCartelas.length * entryFee;
       if (userBalance < totalCost) {
         alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
