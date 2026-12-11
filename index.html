@@ -407,3 +407,101 @@
         if (document.getElementById('autoMarkToggle').checked) {
           document.querySelectorAll('.p-cell').forEach(cell => {
             const val = Number(cell.dataset.val);
+            if (calledNumbers.includes(val)) cell.classList.add('marked');
+          });
+          selectedCartelas.forEach(cNum => checkAutoBingo(cNum));
+        }
+      });
+
+      db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
+        const win = snap.val();
+        if (win && win.name) {
+          alert(`🏆 BINGO! አሸናፊ: ${win.name} (ካርቴላ #${win.cartela})`);
+          winnerClaimed = false;
+          selectedCartelas = [];
+          document.getElementById('gameScreen').classList.add('hidden');
+          document.getElementById('lobbyScreen').classList.remove('hidden');
+        }
+      });
+    }
+
+    function checkAutoBingo(cNum) {
+      if (winnerClaimed) return;
+      const cells = document.querySelectorAll(`.p-cell[data-card="${cNum}"]`);
+      if (cells.length === 0) return;
+
+      let grid = Array.from({ length: 5 }, () => Array(5).fill(false));
+      cells.forEach(cell => {
+        const r = Number(cell.dataset.r);
+        const c = Number(cell.dataset.c);
+        if (cell.classList.contains('marked') || cell.classList.contains('free')) grid[r][c] = true;
+      });
+
+      let win = false;
+      for (let i = 0; i < 5; i++) {
+        if (grid[i].every(Boolean) || [0, 1, 2, 3, 4].every(r => grid[r][i])) win = true;
+      }
+      if ([0, 1, 2, 3, 4].every(i => grid[i][i]) || [0, 1, 2, 3, 4].every(i => grid[i][4 - i])) win = true;
+
+      if (win) claimBingo(cNum);
+    }
+
+    function claimBingo(cNum) {
+      if (winnerClaimed) return;
+      winnerClaimed = true;
+      db.ref(`rooms/${currentRoom}/winner`).set({
+        name: userName,
+        userId: userId,
+        cartela: cNum,
+        paid: false
+      });
+    }
+
+    function leaveGame() {
+      selectedCartelas = [];
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function submitDeposit() {
+      const amount = document.getElementById('depAmount').value;
+      const txId = document.getElementById('depTxId').value;
+      if (!amount || !txId) return alert("እባክዎ ሁሉንም መረጃ ያስገቡ!");
+
+      db.ref('payments').push({ userId, userName, amount, txId, status: 'pending' });
+      fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: ADMIN_ID,
+          text: `💰 አዲስ የዲፖዚት ጥያቄ!\nስም: ${userName}\nID: ${userId}\nመጠን: ${amount} ብር\nTxID: ${txId}`
+        })
+      });
+      alert("ጥያቄዎ ለአድሚን ተልኳል! በጥቂት ደቂቃ ውስጥ ባላንስዎ ይጨምራል።");
+      closeModal('depModal');
+    }
+
+    function submitWithdraw() {
+      const amount = Number(document.getElementById('witAmount').value);
+      const phone = document.getElementById('witPhone').value;
+      if (!amount || !phone || amount > userBalance) return alert("ትክክለኛ መጠንና ስልክ ያስገቡ!");
+
+      db.ref('users/' + userId + '/balance').set(userBalance - amount);
+      db.ref('withdrawals').push({ userId, userName, amount, phone, status: 'pending' });
+      fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: ADMIN_ID,
+          text: `💸 የገንዘብ ማውጣት ጥያቄ!\nስም: ${userName}\nመጠን: ${amount} ብር\nስልክ: ${phone}`
+        })
+      });
+      alert("የወጪ ጥያቄዎ ለአድሚን ተልኳል!");
+      closeModal('witModal');
+    }
+  </script>
+</body>
+</html>
