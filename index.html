@@ -391,47 +391,53 @@
         document.getElementById('statPlayers').innerText = count;
         updateSelectionUI();
       });
-
       db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
-        calledNumbers = snap.val() || [];
-        document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
+        const raw = snap.val();
+        calledNumbers = raw ? (Array.isArray(raw) ? raw.map(Number) : Object.values(raw).map(Number)) : [];
+        applyCalledNumbersUI();
+      });
+    }
 
-        document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
-        calledNumbers.forEach((n, idx) => {
-          const el = document.getElementById('mcell_' + n);
-          if (el) {
-            el.classList.add('called');
-            if (idx === calledNumbers.length - 1) el.classList.add('latest');
-          }
-        });
+    function applyCalledNumbersUI() {
+      document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
 
-        if (calledNumbers.length > 0) {
-          const last = calledNumbers[calledNumbers.length - 1];
-          const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
-          document.getElementById('latestBallBox').innerText = `${getL(last)}-${last}`;
-
-          const recent = calledNumbers.slice(-4, -1).reverse();
-          const rBox = document.getElementById('recentBallsBox');
-          rBox.innerHTML = '';
-          for (let i = 0; i < 3; i++) {
-            const val = recent[i];
-            rBox.innerHTML += `<div class="r-ball">${val ? getL(val) + val : '-'}</div>`;
-          }
-
-          if (document.getElementById('soundToggle').checked && 'speechSynthesis' in window) {
-            const msg = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
-            window.speechSynthesis.speak(msg);
-          }
-        }
-
-        if (document.getElementById('autoMarkToggle').checked) {
-          document.querySelectorAll('.p-cell').forEach(cell => {
-            const val = Number(cell.dataset.val);
-            if (calledNumbers.includes(val)) cell.classList.add('marked');
-          });
-          selectedCartelas.forEach(cNum => checkAutoBingo(cNum));
+      document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
+      calledNumbers.forEach((n, idx) => {
+        const el = document.getElementById('mcell_' + n);
+        if (el) {
+          el.classList.add('called');
+          if (idx === calledNumbers.length - 1) el.classList.add('latest');
         }
       });
+
+      if (calledNumbers.length > 0) {
+        const last = calledNumbers[calledNumbers.length - 1];
+        const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
+        document.getElementById('latestBallBox').innerText = `${getL(last)}-${last}`;
+
+        const recent = calledNumbers.slice(-4, -1).reverse();
+        const rBox = document.getElementById('recentBallsBox');
+        rBox.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+          const val = recent[i];
+          rBox.innerHTML += `<div class="r-ball">${val ? getL(val) + val : '-'}</div>`;
+        }
+
+        if (document.getElementById('soundToggle')?.checked && 'speechSynthesis' in window) {
+          const msg = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
+          window.speechSynthesis.speak(msg);
+        }
+      }
+
+      if (document.getElementById('autoMarkToggle')?.checked) {
+        document.querySelectorAll('.p-cell').forEach(cell => {
+          const val = Number(cell.dataset.val);
+          if (calledNumbers.includes(val)) cell.classList.add('marked');
+        });
+        selectedCartelas.forEach(cNum => checkAutoBingo(cNum));
+      }
+    }
+       
 
       db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
         const win = snap.val();
