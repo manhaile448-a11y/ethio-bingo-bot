@@ -188,7 +188,7 @@
     </div>
   </div>
 
-  <script>
+  <script>window.onerror = function(msg, url, line) { alert("Error: " + msg + " (Line: " + line + ")"); };
     const tg = window.Telegram.WebApp;
     tg.expand();
 
