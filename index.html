@@ -355,7 +355,37 @@
 
                 const lastFive = nums.slice(-6, -1).reverse().map(n => getL(n) + n);
                 recentEl.innerText = lastFive.length ? 'ቀድመው የወጡ: ' + lastFive.join(', ') : '';
-            });            db.ref('rooms/' + currentRoom + '/winner').on('value', (snap) => {
+            });               db.ref('rooms/' + currentRoom + '/startTime').on('value', (snap) => {
+                const startTime = snap.val();
+                if (window.phaseTimer) clearInterval(window.phaseTimer);
+
+                const selBox = document.getElementById('selectionPhase');
+                const liveBox = document.getElementById('liveCallSection');
+                const timerEl = document.getElementById('tenSecTimer');
+
+                if (!startTime) {
+                    selBox.style.display = 'block';
+                    liveBox.style.display = 'none';
+                    timerEl.innerText = '10';
+                    return;
+                }
+
+                window.phaseTimer = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    const left = 10 - elapsed;
+
+                    if (left > 0) {
+                        selBox.style.display = 'block';
+                        liveBox.style.display = 'none';
+                        timerEl.innerText = left;
+                    } else {
+                        selBox.style.display = 'none';
+                        liveBox.style.display = 'block';
+                        clearInterval(window.phaseTimer);
+                    }
+                }, 500);
+            });
+         db.ref('rooms/' + currentRoom + '/winner').on('value', (snap) => {
                 const winData = snap.val();
                 const banner = document.getElementById('winnerBanner');
                 const details = document.getElementById('winnerDetails');
