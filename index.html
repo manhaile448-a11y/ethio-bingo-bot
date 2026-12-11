@@ -397,7 +397,24 @@
       });
     }
      
-         
+          db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
+        const raw = snap.val();
+        calledNumbers = raw ? (Array.isArray(raw) ? raw.map(Number) : Object.values(raw).map(Number)) : [];
+        applyCalledNumbersUI();
+      });
+
+      db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
+        const win = snap.val();
+        if (win && win.name) {
+          alert(`🏆 BINGO! አሸናፊ: ${win.name} (ካርቴላ #${win.cartela})`);
+          winnerClaimed = false;
+          selectedCartelas = [];
+          document.getElementById('gameScreen').classList.add('hidden');
+          document.getElementById('lobbyScreen').classList.remove('hidden');
+        }
+      });
+    }
+     
      
   function applyCalledNumbersUI() {
    document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
@@ -440,29 +457,7 @@
     }
        
 
-      db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
-        const win = snap.val();
-        if (win && win.name) {
-          alert(`🏆 BINGO! አሸናፊ: ${win.name} (ካርቴላ #${win.cartela})`);
-          winnerClaimed = false;
-          selectedCartelas = [];
-          document.getElementById('gameScreen').classList.add('hidden');
-          document.getElementById('lobbyScreen').classList.remove('hidden');
-        }
-      });
-   
-
-    function checkAutoBingo(cNum) {
-      if (winnerClaimed) return;
-      const cells = document.querySelectorAll(`.p-cell[data-card="${cNum}"]`);
-      if (cells.length === 0) return;
-
-      let grid = Array.from({ length: 5 }, () => Array(5).fill(false));
-      cells.forEach(cell => {
-        const r = Number(cell.dataset.r);
-        const c = Number(cell.dataset.c);
-        if (cell.classList.contains('marked') || cell.classList.contains('free')) grid[r][c] = true;
-      });
+       
 
       let win = false;
       for (let i = 0; i < 5; i++) {
