@@ -245,7 +245,17 @@
                 });
             }
         }
-
+// አሸናፊ ሲገኝ Auto-Call በራሱ እንዲቆም
+db.ref(`rooms/${currentRoom}/winner`).on('value', (snapshot) => {
+  if (snapshot.exists() && snapshot.val() !== null) {
+    clearInterval(autoCallInterval); // ቁጥር መጥራቱን ያቆማል
+    // ከ10 ሰከንድ በኋላ ቦርዱን አጽድቶ አዲስ ጨዋታ እንዲጀምር ከፈለጉ፦
+    setTimeout(() => {
+      resetRoom(); // የእርስዎን የ Reset ተግባር ይጠራል
+      startAutoCall(); // እንደገና መጥራት ይጀምራል
+    }, 10000); 
+  }
+});
         listenAdminRoom();
     </script>
 </body>
