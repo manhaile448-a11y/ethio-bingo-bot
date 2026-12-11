@@ -244,8 +244,9 @@
                     return (currentBal || 0) + Number(totalCredit);
                 });
             }
-        }     adminWinnerRef = db.ref('rooms/' + adminRoom + '/winner');
-    adminWinnerRef.on('value', async (snap) => {
+        }  adminWinnerRef = db.ref('rooms/' + adminRoom + '/winner');
+   
+         adminWinnerRef.on('value', async (snap) => {
         const win = snap.val();
         if (win && win.name) {
             if (autoCallTimer) toggleAutoCall();
