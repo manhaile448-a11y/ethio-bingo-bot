@@ -187,6 +187,12 @@
       <button class="btn-sub btn-wit" style="width:100%; margin-top:6px;" onclick="closeModal('witModal')">ዝጋ</button>
     </div>
   </div>
+  <script>
+    window.onerror = function(msg, url, line) {
+      alert("Error: " + msg + " (Line: " + line + ")");
+    };
+  </script>
+  <script>
 
   <script>window.onerror = function(msg, url, line) { alert("Error: " + msg + " (Line: " + line + ")"); };
     const tg = window.Telegram.WebApp;
