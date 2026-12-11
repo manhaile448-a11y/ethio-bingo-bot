@@ -465,16 +465,18 @@
       const amount = Number(document.getElementById('depAmount').value);
       const txId = document.getElementById('depTxId').value.trim();
       if (!amount || !txId) return alert("እባክዎ ሁሉንም መረጃ ያስገቡ!");
-
+     
+          
       db.ref('payments').push({
         userId: userId,
         userName: userName,
         amount: amount,
         bonus: 0,
-        totalAmount: amount,
+        totalCredit: amount,
         txId: txId,
         status: 'pending'
       });
+       
 
       fetch(`https://api.telegram.org{BOT_TOKEN}/sendMessage`, {
         method: 'POST',
