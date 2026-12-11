@@ -340,7 +340,19 @@
             calledRef = db.ref('rooms/' + currentRoom + '/calledNumbers');
             calledRef.on('value', (snap) => {
                 const nums = snap.val() || [];
-                currentCalledList = nums;
+                currentCalledList = nums;    // 1. የተጠሩትን ቁጥሮች በተጫዋቹ ካርቴላ ላይ በራሱ እንዲያጠቁር (Auto-Mark)
+    document.querySelectorAll('.cell').forEach(cell => {
+      const val = Number(cell.innerText);
+      if (nums.includes(val)) {
+        cell.classList.add('marked');
+      }
+    });
+
+    // 2. ካርቴላው 5 መስመር መሙላቱን አረጋግጦ ወዲያውኑ ቢንጎ እንዲል (Auto-Bingo)
+    if (typeof checkAutoBingo === 'function') {
+      selectedCartelas.forEach(cNum => checkAutoBingo(cNum));
+      checkAutoBingo();
+    }
                 const liveEl = document.getElementById('liveNumber');
                 const recentEl = document.getElementById('recentNumbers');
                 if (nums.length === 0) {
