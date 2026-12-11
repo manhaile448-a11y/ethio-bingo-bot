@@ -282,6 +282,30 @@
         }
       }, 1000);
     }
+let roomListenerRef = null;
+
+function listenToRoom() {
+  // ቀድሞ የነበረ listener ካለ ማቋረጥ
+  if (roomListenerRef) roomListenerRef.off();
+
+  roomListenerRef = db.ref(`rooms/${currentRoom}`);
+  roomListenerRef.on('value', (snapshot) => {
+    const roomData = snapshot.val() || {};
+
+    // 1. የተያዙ ካርቴላዎችን ማዘመን
+    bookedCartelas = roomData.bookedCartelas || {};
+    if (typeof updateSelectionUI === 'function') {
+      updateSelectionUI();
+    }
+
+    // 2. የወጡ ቁጥሮችን ማዘመን
+    calledNumbers = roomData.calledNumbers || {};
+    latestNumber = roomData.latestNumber || null;
+    if (typeof applyCalledNumbersUI === 'function') {
+      applyCalledNumbersUI();
+    }
+  });
+}
 
     function buildSelectionGrid() {
       const grid = document.getElementById('cartelaButtonsGrid');
