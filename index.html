@@ -358,7 +358,7 @@ function listenToRoom() {
       btn.style.color = '#0a0e29';
     }
   }
-    }
+  }):
       const preview = document.getElementById('previewContainer');
       preview.innerHTML = '';
       selectedCartelas.forEach(cNum => {
@@ -384,7 +384,7 @@ function listenToRoom() {
       if (userBalance < totalCost) {
         alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
         return;
-      }):
+      }
 
       await db.ref('users/' + userId + '/balance').set(userBalance - totalCost);
       for (let cNum of selectedCartelas) {
