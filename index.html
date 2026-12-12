@@ -339,15 +339,27 @@ function listenToRoom() {
           return;
         }
         selectedCartelas.push(num);
-      }
-      updateSelectionUI();
-    }
+      } function updateSelectionUI() {
+  for (let i = 1; i <= 600; i++) {
+    const btn = document.getElementById('cbtn_' + i);
+    if (!btn) continue;
+    btn.className = 'num-btn';
+    btn.style.background = '';
+    btn.style.color = '';
 
-    function updateSelectionUI() {
-      for (let i = 1; i <= 600; i++) {
-        const btn = document.getElementById('cbtn_' + i);
-        if (!btn) continue;
-        btn.className = 'num-btn';
+    if (bookedCartelas[i]) {
+      btn.classList.add('booked');
+      btn.style.background = '#e6194b';
+      btn.style.color = '#ffffff';
+    }
+    if (selectedCartelas.includes(i)) {
+      btn.classList.add('selected');
+      btn.style.background = '#00e676';
+      btn.style.color = '#0a0e29';
+    }
+  }
+}
+
         if (bookedCartelas[i]) btn.classList.add('booked');
         if (selectedCartelas.includes(i)) btn.classList.add('selected');
       }
