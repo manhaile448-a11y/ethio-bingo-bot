@@ -252,6 +252,34 @@
       return grid;
     }
      let selectionTimerInterval = null;
+function listenToRoom() {
+  db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
+    bookedCartelas = snap.val() || {};
+    const count = Object.keys(bookedCartelas).length;
+    const derash = Math.floor(count * entryFee * 0.8);
+    if (document.getElementById('selDerash')) document.getElementById('selDerash').innerText = derash + ' ETB';
+    if (document.getElementById('statDerash')) document.getElementById('statDerash').innerText = derash + ' ETB';
+    if (document.getElementById('statPlayers')) document.getElementById('statPlayers').innerText = count;
+    updateSelectionUI();
+  });
+
+  db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
+    const raw = snap.val();
+    calledNumbers = raw ? (Array.isArray(raw) ? raw : Object.keys(raw).map(Number)) : [];
+    applyCalledNumbersUI();
+  });
+
+  db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
+    const win = snap.val();
+    if (win && win.name) {
+      alert(`🏆 BINGO! አሸናፊ: ${win.name}`);
+      winnerClaimed = false;
+      selectedCartelas = [];
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+    }
+  });
+}
 
     function enterRoom(room, fee) {
       currentRoom = room;
