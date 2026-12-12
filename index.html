@@ -510,6 +510,11 @@ function updateSelectionUI() {
       document.getElementById('gameScreen').classList.add('hidden');
       document.getElementById('lobbyScreen').classList.remove('hidden');
     }
+    }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
