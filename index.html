@@ -545,7 +545,7 @@ function listenToRoom() {
 
       db.ref('users/' + userId + '/balance').set(userBalance - amount);
       db.ref('withdrawals').push({ userId, userName, amount, phone, status: 'pending' });
-      fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+      fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
