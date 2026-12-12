@@ -397,6 +397,8 @@ function listenToRoom() {
       renderActivePlayCards();
       applyCalledNumbersUI();
     }
+     window.confirmAndPlay = confirmAndPlay;
+
     function buildMasterBoard() {
       const mGrid = document.getElementById('masterBoardGrid');
       mGrid.innerHTML = '';
