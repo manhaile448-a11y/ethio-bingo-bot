@@ -189,8 +189,11 @@
   </div>
   <script>
     window.onerror = function(msg, url, line) {
-      alert("Error: " + msg + " (Line: " + line + ")");
-    };
+  if (line === 0 || msg === 'Script error.') return true;
+  alert("Error: " + msg + " (Line: " + line + ")");
+};
+      
+    
   </script>
   <script>
 
