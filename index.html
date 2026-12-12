@@ -414,35 +414,6 @@ function listenToRoom() {
       });
     }
 
-    function listenToRoom() {
-      db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
-        bookedCartelas = snap.val() || {};
-        const count = Object.keys(bookedCartelas).length;
-        const derash = Math.floor(count * entryFee * 0.8);
-        document.getElementById('selDerash').innerText = derash;
-        document.getElementById('statDerash').innerText = derash + ' ETB';
-        document.getElementById('statPlayers').innerText = count;
-        updateSelectionUI();
-      });
-       
-     
-          db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
-        const raw = snap.val();
-        calledNumbers = raw ? (Array.isArray(raw) ? raw.map(Number) : Object.values(raw).map(Number)) : [];
-        applyCalledNumbersUI();
-      });
-
-      db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
-        const win = snap.val();
-        if (win && win.name) {
-          alert(`🏆 BINGO! አሸናፊ: ${win.name} (ካርቴላ #${win.cartela})`);
-          winnerClaimed = false;
-          selectedCartelas = [];
-          document.getElementById('gameScreen').classList.add('hidden');
-          document.getElementById('lobbyScreen').classList.remove('hidden');
-        }
-      });
-    }
      
      
   function applyCalledNumbersUI() {
