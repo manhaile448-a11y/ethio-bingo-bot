@@ -395,9 +395,6 @@ function listenToRoom() {
       for (let cNum of selectedCartelas) {
         await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set(userId);
       }
-
-      document.getElementById('selectionScreen').classList.add('hidden');
-      document.getElementById('gameScreen').classList.remove('hidden');
        
       document.getElementById('selectionScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
