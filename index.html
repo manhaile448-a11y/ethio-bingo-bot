@@ -338,8 +338,14 @@ function listenToRoom() {
           alert("በአንድ ጊዜ እስከ 2 ካርቴላ ብቻ መምረጥ ይችላሉ!");
           return;
         }
-        selectedCartelas.push(num);
-      } function updateSelectionUI() {
+            selectedCartelas.push(num);
+  }
+  updateSelectionUI();
+}
+
+function updateSelectionUI() {
+
+      
   for (let i = 1; i <= 600; i++) {
     const btn = document.getElementById('cbtn_' + i);
     if (!btn) continue;
