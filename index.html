@@ -415,18 +415,27 @@ function updateSelectionUI() {
         }
       }
 
-      function renderActivePlayCards() {
+    function renderActivePlayCards() {
   const container = document.getElementById('activeCardsContainer');
   if (!container) return;
   container.innerHTML = '';
 
-  if (!selectedCartelas || selectedCartelas.length === 0) {
+  // ከ selectedCartelas ወይም ከ Firebase bookedCartelas ውስጥ የራስዎን ካርቴላ መፈለግ
+  let myCards = Array.isArray(selectedCartelas) && selectedCartelas.length > 0 ? [...selectedCartelas] : [];
+  if (myCards.length === 0 && bookedCartelas) {
+    Object.keys(bookedCartelas).forEach(k => {
+      if (String(bookedCartelas[k]?.userId) === String(userId)) {
+        myCards.push(Number(k));
+      }
+    });
+  }
+
+  if (myCards.length === 0) {
     container.innerHTML = '<p style="color:#8c98d4; font-size:12px; text-align:center; margin-top:15px;">ምንም ካርቴላ አልተመረጠም</p>';
     return;
   }
 
-  selectedCartelas.forEach(cNum => {
-    // 25 ቁጥሮችን በትክክለኛው B-I-N-G-O ቅደም ተከተል ማመንጨት
+  myCards.forEach(cNum => {
     let seed = Number(cNum) * 9973;
     const nextRand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const cols = [[], [], [], [], []];
@@ -470,6 +479,7 @@ function updateSelectionUI() {
     container.innerHTML += html;
   });
 }
+
 
 
 
