@@ -415,19 +415,49 @@ function updateSelectionUI() {
         }
       }
 
-    function renderActivePlayCards() {
-      const container = document.getElementById('activeCardsContainer');
-      container.innerHTML = '';
-      selectedCartelas.forEach(cNum => {
-        const matrix = generateCartelaNumbers(cNum);
-        let html = `<div class="play-card" id="cardBox_${cNum}"> <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div> <div class="mini-grid">`;
-        matrix.forEach((row, rIdx) => row.forEach((val, cIdx) => {
-          html += `<div class="p-cell ${val === 'FREE' ? 'free' : ''}" data-card="${cNum}" data-r="${rIdx}" data-c="${cIdx}" data-val="${val}" onclick="this.classList.toggle('marked')">${val === 'FREE' ? '★' : val}</div>`;
-        }));
-        html += `</div><button class="btn-bingo" onclick="claimBingo(${cNum})">BINGO! (#${cNum})</button></div>`;
-        container.innerHTML += html;
+     function renderActivePlayCards() {
+  const container = document.getElementById('activeCardsContainer');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!selectedCartelas || selectedCartelas.length === 0) {
+    container.innerHTML = '<p style="color:#8c98d4; font-size:12px; text-align:center; margin-top:15px;">ምንም ካርቴላ አልተመረጠም</p>';
+    return;
+  }
+
+  selectedCartelas.forEach(cNum => {
+    const matrix = generateCartelaNumbers(cNum);
+    let html = `
+      <div style="background:#131a42; border:1px solid #2a3575; border-radius:10px; padding:6px; margin-top:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="color:#ffd700; font-size:12px; font-weight:bold;">ካርቴላ #${cNum}</span>
+          <button onclick="claimBingo(${cNum})" style="background:#00e676; color:#0a0e29; border:none; border-radius:5px; padding:3px 8px; font-size:11px; font-weight:bold; cursor:pointer;">🏆 BINGO!</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px; text-align:center; font-size:10px; font-weight:bold; margin-bottom:3px;">
+          <span style="background:#1e88e5; color:#fff; border-radius:3px; padding:2px 0;">B</span>
+          <span style="background:#8e24aa; color:#fff; border-radius:3px; padding:2px 0;">I</span>
+          <span style="background:#e53935; color:#fff; border-radius:3px; padding:2px 0;">N</span>
+          <span style="background:#00897b; color:#fff; border-radius:3px; padding:2px 0;">G</span>
+          <span style="background:#fb8c00; color:#fff; border-radius:3px; padding:2px 0;">O</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px;">
+    `;
+
+    matrix.forEach((row, rIdx) => {
+      row.forEach((val, cIdx) => {
+        const isFree = (val === 'FREE' || val === 0 || (rIdx === 2 && cIdx === 2));
+        const isMarked = isFree || calledNumbers.includes(Number(val));
+        const bg = isFree ? '#00e676' : (isMarked ? '#ffd700' : '#1e2759');
+        const color = isMarked ? '#0a0e29' : '#ffffff';
+        html += `<div onclick="this.style.background='#ffd700'; this.style.color='#0a0e29';" style="background:${bg}; color:${color}; text-align:center; padding:5px 0; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;">${isFree ? '★' : val}</div>`;
       });
-    }
+    });
+
+    html += `</div></div>`;
+    container.innerHTML += html;
+  });
+}
+
 
      
      
