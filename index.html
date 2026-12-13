@@ -633,7 +633,18 @@ window.closeModal = closeModal;
             alert("የወጪ ጥያቄዎ ለአድሚን ተልኳል!");
       closeModal('witModal');
     }
-   
+   <!-- Firebase App & Realtime Database SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  const firebaseConfig = {
+    // የእርስዎን firebaseConfig እዚህ ይለጥፉ (Paste)
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+</script>
+
  </script>
 </body>
 </html>
