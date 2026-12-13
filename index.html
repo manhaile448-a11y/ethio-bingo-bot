@@ -491,6 +491,7 @@ function updateSelectionUI() {
           window.speechSynthesis.speak(msg);
         }
       }
+renderActivePlayCards();
 
       if (document.getElementById('autoMarkToggle')?.checked) {
         document.querySelectorAll('.p-cell').forEach(cell => {
