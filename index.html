@@ -415,7 +415,7 @@ function updateSelectionUI() {
         }
       }
 
-     function renderActivePlayCards() {
+      function renderActivePlayCards() {
   const container = document.getElementById('activeCardsContainer');
   if (!container) return;
   container.innerHTML = '';
@@ -426,7 +426,19 @@ function updateSelectionUI() {
   }
 
   selectedCartelas.forEach(cNum => {
-    const matrix = generateCartelaNumbers(cNum);
+    // 25 ቁጥሮችን በትክክለኛው B-I-N-G-O ቅደም ተከተል ማመንጨት
+    let seed = Number(cNum) * 9973;
+    const nextRand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const cols = [[], [], [], [], []];
+    for (let c = 0; c < 5; c++) {
+      const min = c * 15 + 1;
+      const pool = Array.from({ length: 15 }, (_, k) => min + k);
+      for (let r = 0; r < 5; r++) {
+        const idx = Math.floor(nextRand() * pool.length);
+        cols[c].push(pool.splice(idx, 1)[0]);
+      }
+    }
+
     let html = `
       <div style="background:#131a42; border:1px solid #2a3575; border-radius:10px; padding:6px; margin-top:8px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -443,20 +455,22 @@ function updateSelectionUI() {
         <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px;">
     `;
 
-    matrix.forEach((row, rIdx) => {
-      row.forEach((val, cIdx) => {
-        const isFree = (val === 'FREE' || val === 0 || (rIdx === 2 && cIdx === 2));
-        const isMarked = isFree || calledNumbers.includes(Number(val));
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const isFree = (r === 2 && c === 2);
+        const val = cols[c][r];
+        const isMarked = isFree || (Array.isArray(calledNumbers) && calledNumbers.includes(val));
         const bg = isFree ? '#00e676' : (isMarked ? '#ffd700' : '#1e2759');
         const color = isMarked ? '#0a0e29' : '#ffffff';
-        html += `<div onclick="this.style.background='#ffd700'; this.style.color='#0a0e29';" style="background:${bg}; color:${color}; text-align:center; padding:5px 0; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;">${isFree ? '★' : val}</div>`;
-      });
-    });
+        html += `<div class="p-cell" data-val="${isFree ? 'FREE' : val}" onclick="this.style.background='#ffd700'; this.style.color='#0a0e29';" style="background:${bg}; color:${color}; text-align:center; padding:5px 0; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;">${isFree ? '★' : val}</div>`;
+      }
+    }
 
     html += `</div></div>`;
     container.innerHTML += html;
   });
 }
+
 
 
      
