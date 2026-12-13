@@ -554,12 +554,16 @@ renderActivePlayCards();
     selectedCartelas = [];
     document.getElementById('gameScreen').classList.add('hidden');
     document.getElementById('lobbyScreen').classList.remove('hidden');  }
- }      
-  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
- } 
+ }    
   window.leaveGame = leaveGame;
   window.claimBingo = claimBingo;
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+window.openModal = openModal;
+window.closeModal = closeModal;
+     
  
  
      function submitDeposit() {
