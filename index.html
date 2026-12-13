@@ -391,6 +391,35 @@ function updateSelectionUI() {
         alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
         return;
       }
+async function validateAccessKey(inputKey, roomId) {
+  const cleanKey = inputKey.trim().toUpperCase();
+  if (!cleanKey) {
+    return { ok: false, msg: "እባክዎ መጀመሪያ የመግቢያ ቁልፍ (Access Key) ያስገቡ!" };
+  }
+
+  const snap = await db.ref('accessKeys/' + cleanKey).once('value');
+  const keyObj = snap.val();
+
+  if (!keyObj) {
+    return { ok: false, msg: "ያስገቡት የመግቢያ ቁልፍ የተሳሳተ ነው!" };
+  }
+  if (keyObj.roomId && keyObj.roomId !== roomId) {
+    return { ok: false, msg: `ይህ ቁልፍ የሚሰራው ለክፍል (${keyObj.roomId}) ብቻ ነው!` };
+  }
+  if (keyObj.type === "single" && keyObj.used) {
+    return { ok: false, msg: "ይህ የመግቢያ ቁልፍ ቀድሞ ጥቅም ላይ ውሏል!" };
+  }
+
+  // አንድ ጊዜ ብቻ የሚያገለግል ከሆነ እንደተጠቀመበት ምልክት ያድርጉ
+  if (keyObj.type === "single") {
+    await db.ref('accessKeys/' + cleanKey).update({
+      used: true,
+      usedBy: userId
+    });
+  }
+
+  return { ok: true, key: cleanKey };
+}
 
       await db.ref('users/' + userId + '/balance').set(userBalance - totalCost);
       for (let cNum of selectedCartelas) {
