@@ -377,40 +377,28 @@ function updateSelectionUI() {
         preview.innerHTML += html;
       });
      }
-async function validateAccessKey(inputKey, roomId) {
+ async function validateAccessKey(inputKey, roomId) {
   const cleanKey = inputKey.trim().toUpperCase();
   if (!cleanKey) {
     return { ok: false, msg: "እባክዎ መጀመሪያ የመግቢያ ቁልፍ (Access Key) ያስገቡ!" };
   }
 
-    async function confirmAndPlay() {
-      if (selectedCartelas.length === 0) {
-        alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
-        return;
-     } 
-      
-     if (selectionTimerInterval) clearInterval(selectionTimerInterval);
-
-      const totalCost = selectedCartelas.length * entryFee;
-      if (userBalance < totalCost) {
-        alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
-        return;
-      }
-
   const snap = await db.ref('accessKeys/' + cleanKey).once('value');
   const keyObj = snap.val();
 
   if (!keyObj) {
-    return { ok: false, msg: "ያስገቡት የመግቢያ ቁልፍ የተሳሳተ ነው!" };
+    return { ok: false, msg: "ያስገቡት የመግቢያ ቁልፍ የተሳሳተ ነው ወይም የለም!" };
   }
+
   if (keyObj.roomId && keyObj.roomId !== roomId) {
-    return { ok: false, msg: `ይህ ቁልፍ የሚሰራው ለክፍል (${keyObj.roomId}) ብቻ ነው!` };
+    const roomName = keyObj.roomId === 'room10' ? 'መደበኛ (10 ብር)' : 'ልዩ (50 ብር)';
+    return { ok: false, msg: `ይህ ቁልፍ የሚሰራው ለ${roomName} ክፍል ብቻ ነው!` };
   }
+
   if (keyObj.type === "single" && keyObj.used) {
     return { ok: false, msg: "ይህ የመግቢያ ቁልፍ ቀድሞ ጥቅም ላይ ውሏል!" };
   }
 
-  // አንድ ጊዜ ብቻ የሚያገለግል ከሆነ እንደተጠቀመበት ምልክት ያድርጉ
   if (keyObj.type === "single") {
     await db.ref('accessKeys/' + cleanKey).update({
       used: true,
@@ -421,10 +409,27 @@ async function validateAccessKey(inputKey, roomId) {
   return { ok: true, key: cleanKey };
 }
 
-      await db.ref('users/' + userId + '/balance').set(userBalance - totalCost);
-      for (let cNum of selectedCartelas) {
-        await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set(userId);
-      }
+async function confirmAndPlay() {
+  if (selectedCartelas.length === 0) {
+    alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
+    return;
+  }
+
+  if (selectionTimerInterval) clearInterval(selectionTimerInterval);
+
+  const totalCost = selectedCartelas.length * cardPrice;
+  if (userBalance < totalCost) {
+    alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
+    return;
+  }
+
+  const rawKey = document.getElementById('accessKeyInput').value;
+  const keyCheck = await validateAccessKey(rawKey, currentRoom);
+  if (!keyCheck.ok) {
+    alert(keyCheck.msg);
+    return;
+  }
+
        
       document.getElementById('selectionScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
