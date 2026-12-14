@@ -377,6 +377,11 @@ function updateSelectionUI() {
         preview.innerHTML += html;
       });
      }
+async function validateAccessKey(inputKey, roomId) {
+  const cleanKey = inputKey.trim().toUpperCase();
+  if (!cleanKey) {
+    return { ok: false, msg: "እባክዎ መጀመሪያ የመግቢያ ቁልፍ (Access Key) ያስገቡ!" };
+  }
 
     async function confirmAndPlay() {
       if (selectedCartelas.length === 0) {
@@ -391,11 +396,6 @@ function updateSelectionUI() {
         alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
         return;
       }
-async function validateAccessKey(inputKey, roomId) {
-  const cleanKey = inputKey.trim().toUpperCase();
-  if (!cleanKey) {
-    return { ok: false, msg: "እባክዎ መጀመሪያ የመግቢያ ቁልፍ (Access Key) ያስገቡ!" };
-  }
 
   const snap = await db.ref('accessKeys/' + cleanKey).once('value');
   const keyObj = snap.val();
