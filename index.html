@@ -460,19 +460,12 @@ window.confirmAndPlay = confirmAndPlay;
   if (!container) return;
   container.innerHTML = '';
 
-   let myCards = Array.isArray(selectedCartelas) ? [...selectedCartelas] : [];
-  if (myCards.length === 0 && bookedCartelas) {
-    Object.keys(bookedCartelas).forEach(k => {
-      const owner = bookedCartelas[k]?.userId || bookedCartelas[k]?.uid;
-      if (!owner || String(owner) === String(userId)) {
-        myCards.push(Number(k));
-      }
-    });
-  }
-
+    let myCards = Array.isArray(selectedCartelas) && selectedCartelas.length > 0
+    ? [...selectedCartelas]
+    : Object.keys(bookedCartelas || {}).map(Number);
 
   if (myCards.length === 0) {
-    container.innerHTML = '<p style="color:#8c98d4; font-size:12px; text-align:center; margin-top:15px;">ምንም ካርቴላ አልተመረጠም</p>';
+    container.innerHTML = '<p style="color:#ffd700; text-align:center;">ምንም የተያዘ ካርቴላ አልተገኘም።</p>';
     return;
   }
 
