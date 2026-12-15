@@ -460,15 +460,16 @@ window.confirmAndPlay = confirmAndPlay;
   if (!container) return;
   container.innerHTML = '';
 
-  // ከ selectedCartelas ወይም ከ Firebase bookedCartelas ውስጥ የራስዎን ካርቴላ መፈለግ
-  let myCards = Array.isArray(selectedCartelas) && selectedCartelas.length > 0 ? [...selectedCartelas] : [];
+   let myCards = Array.isArray(selectedCartelas) ? [...selectedCartelas] : [];
   if (myCards.length === 0 && bookedCartelas) {
     Object.keys(bookedCartelas).forEach(k => {
-      if (String(bookedCartelas[k]?.userId) === String(userId)) {
+      const owner = bookedCartelas[k]?.userId || bookedCartelas[k]?.uid;
+      if (!owner || String(owner) === String(userId)) {
         myCards.push(Number(k));
       }
     });
   }
+
 
   if (myCards.length === 0) {
     container.innerHTML = '<p style="color:#8c98d4; font-size:12px; text-align:center; margin-top:15px;">ምንም ካርቴላ አልተመረጠም</p>';
