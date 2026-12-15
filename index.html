@@ -455,20 +455,21 @@ window.confirmAndPlay = confirmAndPlay;
           mGrid.innerHTML += `<div class="m-cell" id="mcell_${num}">${num}</div>`;
         }
       }
-
-    function renderActivePlayCards() {
+ function renderActivePlayCards() {
   const container = document.getElementById('activeCardsContainer');
   if (!container) return;
+  container.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; width:100%; margin-top:8px;';
   container.innerHTML = '';
 
-    let myCards = Array.isArray(selectedCartelas) && selectedCartelas.length > 0
+  let myCards = Array.isArray(selectedCartelas) && selectedCartelas.length > 0
     ? [...selectedCartelas]
-    : Object.keys(bookedCartelas || {}).map(Number);
+    : Object.keys(bookedCartelas || {}).filter(k => String(bookedCartelas[k]?.userId) === String(userId)).map(Number);
 
   if (myCards.length === 0) {
-    container.innerHTML = '<p style="color:#ffd700; text-align:center;">ምንም የተያዘ ካርቴላ አልተገኘም።</p>';
+    container.innerHTML = '<p style="color:#ffd700; font-size:12px;">ምንም የተያዘ ካርቴላ የለም።</p>';
     return;
   }
+
 
   myCards.forEach(cNum => {
     let seed = Number(cNum) * 9973;
