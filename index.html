@@ -425,15 +425,33 @@ async function confirmAndPlay() {
     return;
   }
  
-  const keyInputEl = document.getElementById('accessKeyInput');
-if (!keyInputEl) {
-  alert("የመግቢያ ቁልፍ ማስገቢያ ሳጥን በ HTML ላይ አልተገኘም!");
-  return;
+     const totalCost = selectedCartelas.length * entryFee;
+  if (userBalance < totalCost) {
+    alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
+    return;
+  }
+
+  // ባላንስ መቀነስ እና ካርቴላዎችን Firebase ላይ ማስመዝገብ
+  userBalance -= totalCost;
+  await db.ref('users/' + userId + '/balance').set(userBalance);
+
+  for (let cNum of selectedCartelas) {
+    await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
+      userId: userId,
+      userName: userName
+    });
+  }
+
+  document.getElementById('selectionScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  buildMasterBoard();
+  renderActivePlayCards();
+  applyCalledNumbersUI();
 }
-const rawKey = keyInputEl.value;
+window.confirmAndPlay = confirmAndPlay;
 
 
-       
+
       document.getElementById('selectionScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
       buildMasterBoard();
