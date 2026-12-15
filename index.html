@@ -425,11 +425,7 @@ async function confirmAndPlay() {
     return;
   }
  
-     const totalCost = selectedCartelas.length * entryFee;
-  if (userBalance < totalCost) {
-    alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
-    return;
-  }
+        
 
   // ባላንስ መቀነስ እና ካርቴላዎችን Firebase ላይ ማስመዝገብ
   userBalance -= totalCost;
