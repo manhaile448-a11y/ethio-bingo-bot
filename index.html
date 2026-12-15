@@ -439,7 +439,19 @@ async function confirmAndPlay() {
     btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
     btn.disabled = true;
     btn.style.background = '#27ae60';
-  }
+  }  // ሰዓቱ 0s ሲደርስ በቀጥታ ወደ ጨዋታው ገጽ (gameScreen) እንዲያስገባ
+  const waitGameStart = setInterval(() => {
+    const timerEl = document.getElementById('selectionTimer') || document.querySelector('#selectionScreen span[style*="gold"], #selectionScreen div');
+    const timerText = document.body.innerText;
+    if (timerText.includes('0s')) {
+      clearInterval(waitGameStart);
+      document.getElementById('selectionScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      buildMasterBoard();
+      renderActivePlayCards();
+      applyCalledNumbersUI();
+    }
+  }, 500);
 }
 window.confirmAndPlay = confirmAndPlay;
 
