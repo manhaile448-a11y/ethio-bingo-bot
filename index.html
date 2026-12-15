@@ -422,13 +422,14 @@ async function confirmAndPlay() {
     alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
     return;
   }
+ 
+  const keyInputEl = document.getElementById('accessKeyInput');
+if (!keyInputEl) {
+  alert("የመግቢያ ቁልፍ ማስገቢያ ሳጥን በ HTML ላይ አልተገኘም!");
+  return;
+}
+const rawKey = keyInputEl.value;
 
-  const rawKey = document.getElementById('accessKeyInput').value;
-  const keyCheck = await validateAccessKey(rawKey, currentRoom);
-  if (!keyCheck.ok) {
-    alert(keyCheck.msg);
-    return;
-  }
 
        
       document.getElementById('selectionScreen').classList.add('hidden');
