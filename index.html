@@ -416,9 +416,7 @@ async function confirmAndPlay() {
     alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
     return;
   }
-  if (selectionTimerInterval) clearInterval(selectionTimerInterval);
-
-  const totalCost = selectedCartelas.length * entryFee;
+   const totalCost = selectedCartelas.length * entryFee;
   if (userBalance < totalCost) {
     alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
     return;
@@ -435,13 +433,16 @@ async function confirmAndPlay() {
     });
   }
 
-  document.getElementById('selectionScreen').classList.add('hidden');
-  document.getElementById('gameScreen').classList.remove('hidden');
-  buildMasterBoard();
-  renderActivePlayCards();
-  applyCalledNumbersUI();
+  // ካርቴላው መያዙን ያሳውቃል፤ ሰዓቱ እስኪያልቅ እዚሁ ይጠብቃል
+  const btn = document.querySelector('#selectionScreen .btn-room');
+  if (btn) {
+    btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
+    btn.disabled = true;
+    btn.style.background = '#27ae60';
+  }
 }
 window.confirmAndPlay = confirmAndPlay;
+
 
  
 
