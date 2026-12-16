@@ -283,7 +283,17 @@ function listenToRoom() {
         if (typeof renderActivePlayCards === 'function') renderActivePlayCards();
     });
 }
-      let timeLeft = 15;
+    function enterRoom(room, fee) {
+    currentRoom = room;
+    entryFee = fee;
+    selectedCartelas = [];
+    calledNumbers = [];
+    winnerClaimed = false;
+    document.getElementById('lobbyScreen').classList.add('hidden');
+    document.getElementById('selectionScreen').classList.remove('hidden');
+    if (typeof buildSelectionGrid === 'function') buildSelectionGrid();
+    listenToRoom();
+  let timeLeft = 15;
       document.getElementById('selTimer').innerText = timeLeft + 's';
       if (selectionTimerInterval) clearInterval(selectionTimerInterval);
       
@@ -300,7 +310,7 @@ function listenToRoom() {
           }
         }
       }, 1000);
-    }
+    
  
 
     function buildSelectionGrid() {
