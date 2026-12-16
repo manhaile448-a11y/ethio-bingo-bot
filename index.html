@@ -258,45 +258,31 @@
     }
      let selectionTimerInterval = null;
 function listenToRoom() {
-  db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
-    bookedCartelas = snap.val() || {};
-    const count = Object.keys(bookedCartelas).length;
-    const derash = Math.floor(count * entryFee * 0.8);
-    if (document.getElementById('selDerash')) document.getElementById('selDerash').innerText = derash + ' ETB';
-    if (document.getElementById('statDerash')) document.getElementById('statDerash').innerText = derash + ' ETB';
-    if (document.getElementById('statPlayers')) document.getElementById('statPlayers').innerText = count;
-    updateSelectionUI();
-  });
+ function listenToRoom() {
+    // 1. የተያዙ ካርቴላዎችን በቀጥታ መከታተል
+    db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
+        bookedCartelas = snap.val() || {};
+        const count = Object.keys(bookedCartelas).length;
+        const pCountEl = document.getElementById('playerCount');
+        const prizeEl = document.getElementById('prizePool');
+        if (pCountEl) pCountEl.innerText = count;
+        if (prizeEl) prizeEl.innerText = (count * entryFee * 0.8).toFixed(0) + ' ETB';
+        if (typeof updateSelectionUI === 'function') updateSelectionUI();
+    });
 
-  db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
-    const raw = snap.val();
-    calledNumbers = raw ? (Array.isArray(raw) ? raw : Object.keys(raw).map(Number)) : [];
-    applyCalledNumbersUI();
-  });
-
-  db.ref(`rooms/${currentRoom}/winner`).on('value', (snap) => {
-    const win = snap.val();
-    if (win && win.name) {
-      alert(`🏆 BINGO! አሸናፊ: ${win.name}`);
-      winnerClaimed = false;
-      selectedCartelas = [];
-      document.getElementById('gameScreen').classList.add('hidden');
-      document.getElementById('lobbyScreen').classList.remove('hidden');
-    }
-  });
+    // 2. የተጠሩ ቁጥሮችን በቀጥታ (Real-time) መቀበል እና አዲስ ዙር ሲጀምር ማጽዳት
+    db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
+        const val = snap.val();
+        if (!val) {
+            calledNumbers = [];
+            winnerClaimed = false;
+        } else {
+            calledNumbers = Array.isArray(val) ? val : Object.values(val);
+        }
+        if (typeof applyCalledNumbersUI === 'function') applyCalledNumbersUI();
+        if (typeof renderActivePlayCards === 'function') renderActivePlayCards();
+    });
 }
-
-    function enterRoom(room, fee) {
-      currentRoom = room;
-      entryFee = fee;
-      document.getElementById('entryFeeLabel').innerText = fee;
-      document.getElementById('statEntry').innerText = fee;
-      document.getElementById('lobbyScreen').classList.add('hidden');
-      document.getElementById('selectionScreen').classList.remove('hidden');
-
-      buildSelectionGrid();
-      listenToRoom();
-
       let timeLeft = 15;
       document.getElementById('selTimer').innerText = timeLeft + 's';
       if (selectionTimerInterval) clearInterval(selectionTimerInterval);
