@@ -548,11 +548,11 @@ function buildMasterBoard() {
             rBox.innerHTML = '<div class="r-ball">-</div><div class="r-ball">-</div><div class="r-ball">-</div>';
         }
     }
-}
+
 
 renderActivePlayCards();
 
-      if (document.getElementById('autoMarkToggle')?.checked) {
+    if (document.getElementById('autoMarkToggle')?.checked) {
         document.querySelectorAll('.p-cell').forEach(cell => {
           const val = Number(cell.dataset.val);
           if (calledNumbers.includes(val)) cell.classList.add('marked');
