@@ -449,7 +449,7 @@ async function confirmAndPlay() {
             renderActivePlayCards();
             applyCalledNumbersUI();
 
-            // ጨዋታው ሲጀምር በራሱ በየ 3.5 ሰከንዱ አዲስ ቁጥር የሚጠራ ኮድ
+        }   // ጨዋታው ሲጀምር በራሱ በየ 3.5 ሰከንዱ አዲስ ቁጥር የሚጠራ ኮድ
             if (autoCallerInterval) clearInterval(autoCallerInterval);
             autoCallerInterval = setInterval(() => {
                 if (winnerClaimed) {
