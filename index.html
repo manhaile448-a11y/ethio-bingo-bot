@@ -455,7 +455,7 @@ async function confirmAndPlay() {
 }
 window.confirmAndPlay = confirmAndPlay;
 function buildMasterBoard() {
-  const board = document.masterBoardGrid('masterBoard');
+  const board = document.getElementById('masterBoardGrid');
   if (!board) return;
   board.innerHTML = '';
   for (let i = 1; i <= 75; i++) {
