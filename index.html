@@ -526,7 +526,7 @@ function buildMasterBoard() {
 
       document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
       calledNumbers.forEach((n, idx) => {
-        const el = document.getElementById('mcell_' + n);
+        const el = document.getElementById('m-cell-' + n);
         if (el) {
           el.classList.add('called');
           if (idx === calledNumbers.length - 1) el.classList.add('latest');
