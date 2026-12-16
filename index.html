@@ -506,37 +506,50 @@ function buildMasterBoard() {
 
 
      
-     
-  function applyCalledNumbersUI() {
-   document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
+      function applyCalledNumbersUI() {
+    const statEl = document.getElementById('statCalls');
+    if (statEl) statEl.innerText = `${calledNumbers.length}/75`;
 
-      document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
-      calledNumbers.forEach((n, idx) => {
+    document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
+    calledNumbers.forEach((n, idx) => {
         const el = document.getElementById('m-cell-' + n);
         if (el) {
-          el.classList.add('called');
-          if (idx === calledNumbers.length - 1) el.classList.add('latest');
+            el.classList.add('called');
+            if (idx === calledNumbers.length - 1) el.classList.add('latest');
         }
-      });
+    });
 
-      if (calledNumbers.length > 0) {
+    const latestBox = document.getElementById('latestBallBox');
+    const rBox = document.getElementById('recentBallsBox');
+
+    if (calledNumbers.length > 0) {
         const last = calledNumbers[calledNumbers.length - 1];
         const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
-        document.getElementById('latestBallBox').innerText = `${getL(last)}-${last}`;
+        if (latestBox) latestBox.innerText = `${getL(last)}-${last}`;
 
-        const recent = calledNumbers.slice(-4, -1).reverse();
-        const rBox = document.getElementById('recentBallsBox');
-        rBox.innerHTML = '';
-        for (let i = 0; i < 3; i++) {
-          const val = recent[i];
-          rBox.innerHTML += `<div class="r-ball">${val ? getL(val) + val : '-'}</div>`;
+        if (rBox) {
+            const recent = calledNumbers.slice(-4, -1).reverse();
+            rBox.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const val = recent[i];
+                rBox.innerHTML += `<div class="r-ball">${val ? getL(val) + val : '-'}</div>`;
+            }
         }
 
-        if (document.getElementById('soundToggle')?.checked && 'speechSynthesis' in window) {
-          const msg = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
-          window.speechSynthesis.speak(msg);
+        const soundToggle = document.getElementById('soundToggle');
+        if (soundToggle && soundToggle.checked && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
+            window.speechSynthesis.speak(msg);
         }
-      }
+    } else {
+        if (latestBox) latestBox.innerText = '--';
+        if (rBox) {
+            rBox.innerHTML = '<div class="r-ball">-</div><div class="r-ball">-</div><div class="r-ball">-</div>';
+        }
+    }
+}
+
 renderActivePlayCards();
 
       if (document.getElementById('autoMarkToggle')?.checked) {
