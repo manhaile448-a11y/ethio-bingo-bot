@@ -454,8 +454,11 @@ async function confirmAndPlay() {
         const timerText = timerEl ? timerEl.innerText : document.body.innerText;
         
             if (timerText.trim() === '0s') {   clearInterval(waitGameStart);
+            
             document.getElementById('selectionScreen').classList.add('hidden');
-            document.getElementById('gameScreenclassList.remove('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            
             buildMasterBoard();
             renderActivePlayCards();
             applyCalledNumbersUI();
