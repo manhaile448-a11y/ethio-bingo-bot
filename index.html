@@ -455,11 +455,15 @@ async function confirmAndPlay() {
         
             if (timerText.trim() === '0s') {   clearInterval(waitGameStart);
             document.getElementById('selectionScreen').classList.add('hidden');
-            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreenclassList.remove('hidden');
             buildMasterBoard();
             renderActivePlayCards();
             applyCalledNumbersUI();
-
+            const totalPlayers = Object.keys(bookedCartelas || {}).length || selectedCartelas.length;
+            const totalDerash = (totalPlayers * entryFee * 0.8).toFixed(0);
+            const statSpans = document.querySelectorAll('#gameScreen .stat-box span');
+            if (statSpans[0]) statSpans[0].innerText = totalPlayers;
+            if (statSpans[1]) statSpans[1].innerText = totalDerash + ' ETB';
            // ጨዋታው ሲጀምር በራሱ በየ 3.5 ሰከንዱ አዲስ ቁጥር የሚጠራ ኮድ
             if (autoCallerInterval) clearInterval(autoCallerInterval);
             autoCallerInterval = setInterval(() => {
