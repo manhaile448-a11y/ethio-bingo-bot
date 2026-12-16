@@ -442,8 +442,8 @@ async function confirmAndPlay() {
     const waitGameStart = setInterval(() => {
         const timerEl = document.getElementById('selTimer');
         const timerText = timerEl ? timerEl.innerText : document.body.innerText;
-        if (timerText.includes('0s') || timeLeft <= 0) {
-            clearInterval(waitGameStart);
+        
+            if (timerText.trim() === '0s') {   clearInterval(waitGameStart);
             document.getElementById('selectionScreen').classList.add('hidden');
             document.getElementById('gameScreen').classList.remove('hidden');
             buildMasterBoard();
