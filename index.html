@@ -257,8 +257,9 @@
       return grid;
     }
      let selectionTimerInterval = null;
-function listenToRoom() {
- function listenToRoom() {
+
+   function listenToRoom() {
+ 
     // 1. የተያዙ ካርቴላዎችን በቀጥታ መከታተል
     db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
         bookedCartelas = snap.val() || {};
