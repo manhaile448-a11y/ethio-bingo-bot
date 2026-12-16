@@ -454,7 +454,18 @@ async function confirmAndPlay() {
   }, 500);
 }
 window.confirmAndPlay = confirmAndPlay;
-
+function buildMasterBoard() {
+  const board = document.getElementById('masterBoard');
+  if (!board) return;
+  board.innerHTML = '';
+  for (let i = 1; i <= 75; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'm-cell';
+    cell.id = 'm-cell-' + i;
+    cell.innerText = i;
+    board.appendChild(cell);
+  }
+}
  function renderActivePlayCards() {
   const container = document.getElementById('activeCardsContainer');
   if (!container) return;
