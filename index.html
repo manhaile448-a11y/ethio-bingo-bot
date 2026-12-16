@@ -259,18 +259,23 @@
      let selectionTimerInterval = null;
 
    function listenToRoom() {
-     // 2. የተጠሩ ቁጥሮችን በቀጥታ (Real-time) መቀበል
-    db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
-        const val = snap.val();
-        if (!val) {
-            calledNumbers = [];
-            winnerClaimed = false;
-        } else {
-            const rawList = Array.isArray(val) ? val : Object.values(val);
-            calledNumbers = rawList.map(n => Number(n));
-        }
-        if (typeof applyCalledNumbersUI === 'function') applyCalledNumbersUI();
-    });
+         // 1. የተያዙ ካርቴላዎችን በቀጥታ መከታተል
+    db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
+        bookedCartelas = snap.val() || {};
+        const count = Object.keys(bookedCartelas).length;
+        const derash = (count * entryFee * 0.8).toFixed(0);
+
+        ['playerCount', 'statPlayers'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = count;
+        });
+        ['prizePool', 'statDerash', 'statPrize', 'derashDisplay'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = derash + ' ETB';
+        });
+
+        if (typeof updateSelectionUI === 'function') updateSelectionUI();
+    }); 
       
 
     // 2. የተጠሩ ቁጥሮችን በቀጥታ (Real-time) መቀበል እና አዲስ ዙር ሲጀምር ማጽዳት
@@ -327,7 +332,7 @@
         btn.innerText = i;
         btn.onclick = () => toggleSelectCartela(i);
         grid.appendChild(btn);
-      }
+      
     }
 
     function toggleSelectCartela(num) {
