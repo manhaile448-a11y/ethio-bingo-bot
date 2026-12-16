@@ -596,39 +596,60 @@ renderActivePlayCards();
         });
         selectedCartelas.forEach(cNum => checkAutoBingo(cNum));
       }
-    }
-       
-    function checkAutoBingo(cNum) {
-      if (winnerClaimed) return;
-      const cells = document.querySelectorAll(`.p-cell[data-card="${cNum}"]`);
-      if (cells.length === 0) return;
+   function checkAutoBingo(cNum) {
+    if (winnerClaimed) return;
+    const cells = document.querySelectorAll(`.p-cell[data-card="${cNum}"]`);
+    if (cells.length === 0) return;
 
-      let grid = Array.from({ length: 5 }, () => Array(5).fill(false));
-      cells.forEach(cell => {
+    let grid = Array.from({ length: 5 }, () => Array(5).fill(false));
+    cells.forEach(cell => {
         const r = Number(cell.dataset.r);
         const c = Number(cell.dataset.c);
-        if (cell.classList.contains('marked') || cell.classList.contains('free')) grid[r][c] = true;
-      });
+        const val = Number(cell.dataset.val);
+        const isFree = (r === 2 && c === 2);
+        if (isFree || cell.classList.contains('marked') || calledNumbers.includes(val)) {
+            grid[r][c] = true;
+        }
+    });
 
-      let win = false;
-      for (let i = 0; i < 5; i++) {
-        if (grid[i].every(Boolean) || [0, 1, 2, 3, 4].every(r => grid[r][i])) win = true;
-      }
-      if ([0, 1, 2, 3, 4].every(i => grid[i][i]) || [0, 1, 2, 3, 4].every(i => grid[i][4 - i])) win = true;
-
-      if (win) claimBingo(cNum);
+    let win = false;
+    for (let i = 0; i < 5; i++) {
+        if (grid[i].every(Boolean) || [0, 1, 2, 3, 4].every(r => grid[r][i])) {
+            win = true;
+        }
+    }
+    if ([0, 1, 2, 3, 4].every(i => grid[i][i]) || [0, 1, 2, 3, 4].every(i => grid[i][4 - i])) {
+        win = true;
     }
 
-        
+    if (win) {
+        claimBingo(cNum);
+    }
+}
 
-    function claimBingo(cNum) {
-      if (winnerClaimed) return;
-      winnerClaimed = true;
-      db.ref(`rooms/${currentRoom}/winner`).set({
+function claimBingo(cNum) {
+    if (winnerClaimed) return;
+    winnerClaimed = true;
+
+    db.ref(`rooms/${currentRoom}/winner`).set({
         name: userName,
         userId: userId,
         cartela: cNum,
         paid: false
+    });
+
+    // የአሸናፊነት መልዕክት ማሳየት
+    alert(`🎉 BINGO! እንኳን ደስ አለዎት ${userName}!\nበካርቴላ #${cNum} አሸንፈዋል!`);
+
+    // ከ 5 ሰከንድ በኋላ ጨዋታውን አጽድቶ አዲስ ዙር ማዘጋጀት
+    setTimeout(() => {
+        db.ref(`rooms/${currentRoom}/calledNumbers`).remove();
+        db.ref(`rooms/${currentRoom}/bookedCartelas`).remove();
+        db.ref(`rooms/${currentRoom}/winner`).remove();
+        leaveGame();
+    }, 5000);
+}
+window.claimBingo = claimBingo;
       });
     }
 
