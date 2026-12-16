@@ -437,7 +437,8 @@ async function confirmAndPlay() {
     btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
     btn.disabled = true;
     btn.style.background = '#27ae60';
-       let autoCallerInterval = null;
+  }
+   let autoCallerInterval = null;
     const waitGameStart = setInterval(() => {
         const timerEl = document.getElementById('selTimer');
         const timerText = timerEl ? timerEl.innerText : document.body.innerText;
