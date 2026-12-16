@@ -264,6 +264,9 @@
         bookedCartelas = snap.val() || {};
         const count = Object.keys(bookedCartelas).length;
         const derash = (count * entryFee * 0.8).toFixed(0);
+        const statSpans = document.querySelectorAll('#gameScreen .stat-box span');
+        if (statSpans[0]) statSpans[0].innerText = count;
+        if (statSpans[1]) statSpans[1].innerText = derash + ' ETB';
 
         ['playerCount', 'statPlayers'].forEach(id => {
             const el = document.getElementById(id);
