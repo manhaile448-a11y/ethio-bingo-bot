@@ -437,19 +437,41 @@ async function confirmAndPlay() {
     btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
     btn.disabled = true;
     btn.style.background = '#27ae60';
-  }  // ሰዓቱ 0s ሲደርስ በቀጥታ ወደ ጨዋታው ገጽ (gameScreen) እንዲያስገባ
-  const waitGameStart = setInterval(() => {
-    const timerEl = document.getElementById('selectionTimer') || document.querySelector('#selectionScreen span[style*="gold"], #selectionScreen div');
-    const timerText = document.body.innerText;
-    if (timerText.includes('0s')) {
-      clearInterval(waitGameStart);
-      document.getElementById('selectionScreen').classList.add('hidden');
-      document.getElementById('gameScreen').classList.remove('hidden');
-      buildMasterBoard();
-      renderActivePlayCards();
-      applyCalledNumbersUI();
-    }
-  }, 500);
+       let autoCallerInterval = null;
+    const waitGameStart = setInterval(() => {
+        const timerEl = document.getElementById('selTimer');
+        const timerText = timerEl ? timerEl.innerText : document.body.innerText;
+        if (timerText.includes('0s') || timeLeft <= 0) {
+            clearInterval(waitGameStart);
+            document.getElementById('selectionScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            buildMasterBoard();
+            renderActivePlayCards();
+            applyCalledNumbersUI();
+
+            // ጨዋታው ሲጀምር በራሱ በየ 3.5 ሰከንዱ አዲስ ቁጥር የሚጠራ ኮድ
+            if (autoCallerInterval) clearInterval(autoCallerInterval);
+            autoCallerInterval = setInterval(() => {
+                if (winnerClaimed) {
+                    clearInterval(autoCallerInterval);
+                    return;
+                }
+                db.ref(`rooms/${currentRoom}/calledNumbers`).transaction((currentList) => {
+                    let list = Array.isArray(currentList) ? [...currentList] : (currentList ? Object.values(currentList) : []);
+                    if (list.length >= 75) return;
+                    const available = [];
+                    for (let i = 1; i <= 75; i++) {
+                        if (!list.includes(i)) available.push(i);
+                    }
+                    if (available.length > 0) {
+                        const nextNum = available[Math.floor(Math.random() * available.length)];
+                        list.push(nextNum);
+                    }
+                    return list;
+                });
+            }, 3500);
+        }
+    }, 500);
 }
 window.confirmAndPlay = confirmAndPlay;
 function buildMasterBoard() {
