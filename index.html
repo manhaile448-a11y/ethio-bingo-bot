@@ -455,26 +455,14 @@ async function confirmAndPlay() {
 }
 window.confirmAndPlay = confirmAndPlay;
 
-
- 
-
-    function buildMasterBoard() {
-      const mGrid = document.getElementById('masterBoardGrid');
-      mGrid.innerHTML = '';
-      for (let r = 1; r <= 15; r++) {
-        for (let c = 0; c < 5; c++) {
-          const num = r + (c * 15);
-          mGrid.innerHTML += `<div class="m-cell" id="mcell_${num}">${num}</div>`;
-        }
-      }
  function renderActivePlayCards() {
   const container = document.getElementById('activeCardsContainer');
   if (!container) return;
-  container.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; width:100%; margin-top:8px;';
+  container.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; width:100%; margin-top:8px;';
   container.innerHTML = '';
 
-  let myCards = Array.isArray(selectedCartelas) && selectedCartelas.length > 0
-    ? [...selectedCartelas]
+  const myCards = (Array.isArray(selectedCartelas) && selectedCartelas.length > 0)
+    ? selectedCartelas
     : Object.keys(bookedCartelas || {}).filter(k => String(bookedCartelas[k]?.userId) === String(userId)).map(Number);
 
   if (myCards.length === 0) {
@@ -482,46 +470,41 @@ window.confirmAndPlay = confirmAndPlay;
     return;
   }
 
-
   myCards.forEach(cNum => {
-    let seed = Number(cNum) * 9973;
-    const nextRand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    const cols = [[], [], [], [], []];
-    for (let c = 0; c < 5; c++) {
-      const min = c * 15 + 1;
-      const pool = Array.from({ length: 15 }, (_, k) => min + k);
-      for (let r = 0; r < 5; r++) {
-        const idx = Math.floor(nextRand() * pool.length);
-        cols[c].push(pool.splice(idx, 1)[0]);
-      }
-    }
-
-    let html = `
-      <div style="background:#131a42; border:1px solid #2a3575; border-radius:10px; padding:6px; margin-top:8px;">
+    const matrix = generateCartelaNumbers(Number(cNum));
+    let cardHtml = `
+      <div style="background:#131a42; border:1px solid #ffd700; border-radius:8px; padding:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <span style="color:#ffd700; font-size:12px; font-weight:bold;">ካርቴላ #${cNum}</span>
-          <button onclick="claimBingo(${cNum})" style="background:#00e676; color:#0a0e29; border:none; border-radius:5px; padding:3px 8px; font-size:11px; font-weight:bold; cursor:pointer;">🏆 BINGO!</button>
+          <button onclick="claimBingo(${cNum})" style="background:#ffd700; color:#0a0e29; border:none; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px; cursor:pointer;">BINGO!</button>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px; text-align:center; font-size:10px; font-weight:bold; margin-bottom:3px;">
-          <span style="background:#1e88e5; color:#fff; border-radius:3px; padding:2px 0;">B</span>
-          <span style="background:#8e24aa; color:#fff; border-radius:3px; padding:2px 0;">I</span>
-          <span style="background:#e53935; color:#fff; border-radius:3px; padding:2px 0;">N</span>
-          <span style="background:#00897b; color:#fff; border-radius:3px; padding:2px 0;">G</span>
-          <span style="background:#fb8c00; color:#fff; border-radius:3px; padding:2px 0;">O</span>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px; text-align:center; font-weight:bold; font-size:11px; margin-bottom:2px;">
+          <span style="background:#1e88e5; color:#fff; border-radius:3px;">B</span>
+          <span style="background:#8e24aa; color:#fff; border-radius:3px;">I</span>
+          <span style="background:#e53935; color:#fff; border-radius:3px;">N</span>
+          <span style="background:#00897b; color:#fff; border-radius:3px;">G</span>
+          <span style="background:#fb8c00; color:#fff; border-radius:3px;">O</span>
         </div>
         <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px;">
     `;
 
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
-        const isFree = (r === 2 && c === 2);
-        const val = cols[c][r];
-        const isMarked = isFree || (Array.isArray(calledNumbers) && calledNumbers.includes(val));
-        const bg = isFree ? '#00e676' : (isMarked ? '#ffd700' : '#1e2759');
+        const val = matrix[r][c];
+        const isFree = (r === 2 && c === 2 || val === 'FREE' || val === '★');
+        const isMarked = isFree || (Array.isArray(calledNumbers) && calledNumbers.includes(Number(val)));
+        const bg = isFree ? '#00e676' : (isMarked ? '#ffd700' : '#0b1030');
         const color = isMarked ? '#0a0e29' : '#ffffff';
-        html += `<div class="p-cell" data-val="${isFree ? 'FREE' : val}" onclick="this.style.background='#ffd700'; this.style.color='#0a0e29';" style="background:${bg}; color:${color}; text-align:center; padding:5px 0; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;">${isFree ? '★' : val}</div>`;
+
+        cardHtml += `<div class="p-cell${isMarked ? ' marked' : ''}" data-card="${cNum}" data-r="${r}" data-c="${c}" data-val="${val}" onclick="toggleManualMark(this)" style="background:${bg}; color:${color}; text-align:center; padding:5px 0; border-radius:3px; font-size:11px; font-weight:bold;">${isFree ? '★' : val}</div>`;
       }
     }
+
+    cardHtml += `</div></div>`;
+    container.innerHTML += cardHtml;
+  });
+}
+
 
     html += `</div></div>`;
     container.innerHTML += html;
