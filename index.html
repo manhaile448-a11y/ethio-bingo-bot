@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-     <title>Ethio Bingo</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-<style>
+  <title>Ethio Bingo</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body { background: #0a0e27; color: white; min-height: 100vh; padding-bottom: 75px; }
     .hidden { display: none !important; }
@@ -25,6 +25,7 @@
     .btn-sub { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: bold; color: white; cursor: pointer; }
     .btn-dep { background: #00a859; }
     .btn-wit { background: #d9534f; }
+    .btn-sup { background: #2481cc; width: 100%; margin-top: 10px; padding: 11px; border: none; border-radius: 10px; font-weight: bold; color: white; cursor: pointer; }
 
     /* Selection Grid (1-600) */
     .grid-container { max-height: 44vh; overflow-y: auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 10px; background: #0d1230; margin: 8px; border-radius: 12px; border: 1px solid #1f2961; }
@@ -51,24 +52,20 @@
     .stat-box span { display: block; color: #ffd700; font-weight: bold; font-size: 12px; }
 
     .play-split { display: flex; gap: 6px; padding: 6px; }
-    /* Left Master Board 1-75 */
     .master-board { width: 42%; background: #111638; padding: 5px; border-radius: 10px; border: 1px solid #263270; }
     .master-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
     .m-cell { background: #1e2759; color: #ccc; text-align: center; font-size: 10px; padding: 4px 0; border-radius: 3px; font-weight: bold; }
     .m-cell.called { background: #e6194b; color: white; }
     .m-cell.latest { background: #00e676; color: #000; transform: scale(1.08); }
 
-    /* Right Play Cards */
     .right-panel { width: 58%; display: flex; flex-direction: column; gap: 6px; }
     .call-display { display: flex; align-items: center; justify-content: space-between; background: #111638; padding: 6px 10px; border-radius: 10px; border: 1px solid #263270; }
     .recent-balls { display: flex; gap: 4px; }
     .r-ball { width: 28px; height: 28px; border-radius: 50%; background: white; color: #0a0e27; font-size: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; border: 2px solid #e6194b; }
     .big-ball { width: 52px; height: 52px; border-radius: 50%; background: white; color: #0a0e27; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 4px solid #ff7b00; box-shadow: 0 0 12px #ff7b00; }
 
-    .play-card { background: #131a42; padding: 6px; border-radius: 10px; border: 1px solid #2c397a; }
     .p-cell { background: white; color: #0a0e27; text-align: center; font-size: 12px; font-weight: bold; padding: 6px 0; border-radius: 4px; cursor: pointer; }
     .p-cell.marked, .p-cell.free { background: #00c853; color: white; }
-    .btn-bingo { width: 100%; margin-top: 5px; padding: 8px; border: none; border-radius: 8px; background: #00c853; color: white; font-weight: bold; font-size: 13px; cursor: pointer; }
 
     /* Bottom Controls & Nav */
     .game-controls { display: flex; justify-content: space-between; align-items: center; background: #111638; padding: 8px 12px; position: fixed; bottom: 0; width: 100%; border-top: 1px solid #263270; }
@@ -101,6 +98,8 @@
         <button class="btn-sub btn-dep" onclick="openModal('depModal')">➕ ዲፖዚት (Deposit)</button>
         <button class="btn-sub btn-wit" onclick="openModal('witModal')">💸 ገንዘብ አውጣ</button>
       </div>
+
+      <button class="btn-sup" onclick="openSupport()">💬 እርዳታ / Support (@ethio_bingo_support_bot)</button>
     </div>
 
     <div class="bottom-nav">
@@ -114,7 +113,7 @@
   <div id="selectionScreen" class="hidden">
     <div class="top-bar">
       <span class="badge">Entry: <span id="entryFeeLabel">10</span> | 💰 <span id="selBalLabel">0</span></span>
-      <span class="timer-badge" id="selTimer">15s</span>
+      <span class="timer-badge" id="selTimer">30s</span>
       <span class="badge derash-badge">Derash: <span id="selDerash">0</span></span>
     </div>
 
@@ -123,10 +122,8 @@
     <div style="text-align:center; font-size:12px; color:#ffd700;">የመረጧቸው ካርቴላዎች (እስከ 2 ይምረጡ)</div>
     <div class="preview-row" id="previewContainer"></div>
 
-
-        <button class="btn-room" style="padding...
-      </div>
-      <button class="btn-room" style="padding:10px; font-size:15px;" onclick="confirmAndPlay()">✅ ካርቴላ አረጋግጥና ወደ ጨዋታ ግባ</button>
+    <div style="padding: 10px;">
+      <button class="btn-room" id="confirmBtn" style="padding:10px; font-size:15px;" onclick="confirmAndPlay()">✅ ካርቴላ አረጋግጥና ወደ ጨዋታ ግባ</button>
     </div>
   </div>
 
@@ -141,22 +138,19 @@
     </div>
 
     <div class="play-split">
-      <!-- Left 1-75 Master Board -->
       <div class="master-board">
         <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
         <div class="master-grid" id="masterBoardGrid"></div>
       </div>
 
-      <!-- Right Call Ball & 2 Play Cartelas -->
-      <div class="right-panel" style="display:flex; flex-direction:column; width:100%; overflow:hidden;">
+      <div class="right-panel">
         <div class="call-display">
           <div class="recent-balls" id="recentBallsBox">
             <div class="r-ball">-</div><div class="r-ball">-</div><div class="r-ball">-</div>
           </div>
           <div class="big-ball" id="latestBallBox">--</div>
         </div>
-
-     <div id="activeCardsContainer" style="width:100%; margin-top:8px; max-height:62vh; overflow-y:auto;"></div>
+        <div id="activeCardsContainer" style="width:100%; margin-top:8px; max-height:62vh; overflow-y:auto;"></div>
       </div>
     </div>
 
@@ -171,7 +165,7 @@
   <div id="depModal" class="modal hidden">
     <div class="modal-box">
       <h3>💰 በቴሌብር ገንዘብ ያስገቡ</h3>
-      <p style="font-size:13px; color:#ffd700; background:#1e2759; padding:8px; border-radius:8px; margin:8px 0;">ወደ ቴሌብር: <strong style="color:#00e676; font-size:15px;">0945846329</strong> (ሀይለእየሱስ:<strong>የእርስዎ ስም</strong>) ብር ከላኩ በኋላ Transaction ID ያስገቡ</p>
+      <p style="font-size:13px; color:#ffd700; background:#1e2759; padding:8px; border-radius:8px; margin:8px 0;">ወደ ቴሌብር: <strong style="color:#00e676; font-size:15px;">0945846329</strong> (ሀይለእየሱስ) ብር ከላኩ በኋላ Transaction ID ያስገቡ</p>
       <input type="number" id="depAmount" placeholder="የብር መጠን (ለምሳሌ: 50)">
       <input type="text" id="depTxId" placeholder="Transaction ID ያስገቡ">
       <button class="btn-room" style="padding:10px; font-size:14px;" onclick="submitDeposit()">ላክ (Submit)</button>
@@ -189,28 +183,19 @@
       <button class="btn-sub btn-wit" style="width:100%; margin-top:6px;" onclick="closeModal('witModal')">ዝጋ</button>
     </div>
   </div>
-  <script>
-    window.onerror = function(msg, url, line) {
-  if (line === 0 || msg === 'Script error.') return true;
-  alert("Error: " + msg + " (Line: " + line + ")");
-};
-      
-    
-  </script>
-  <script>
 
+  <script>
     const tg = window.Telegram.WebApp;
     tg.expand();
 
-    // ⚠️ እዚህ ጋር የእርስዎን ትክክለኛ Firebase Config እና Bot መረጃ ያስገቡ
-   const firebaseConfig = {
-            databaseURL: "https://ethio-bingo-b312b-default-rtdb" + ".firebaseio.com"
+    const firebaseConfig = {
+      databaseURL: "https://firebaseio.com"
     };
-   
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    const BOT_TOKEN = "9256786879:AAHqSL-zfSDr2iA3jPq7yo7Op3o9MvziUc0";
+    // ⚠️ በ @BotFather /revoke ብለው ያገኙትን አዲስ Token እዚህ ያስገቡ
+    const BOT_TOKEN = "YOUR_NEW_BOT_TOKEN_HERE";
     const ADMIN_ID = "8367755342";
 
     const user = tg.initDataUnsafe?.user || { id: "test_user_1", first_name: "Player" };
@@ -224,13 +209,96 @@
     let selectedCartelas = [];
     let calledNumbers = [];
     let winnerClaimed = false;
+    let selectionTimerInterval = null;
+    let autoCallerInterval = null;
 
-    // 1. Load User Balance
+    // 1. Load User Balance & Give 10 Birr Welcome Bonus for New Users
+    const userRef = db.ref('users/' + userId);
+    userRef.once('value', (snap) => {
+      if (!snap.exists()) {
+        userRef.set({
+          name: userName,
+          balance: 10,
+          bonusReceived: true
+        });
+      }
+    });
+
     db.ref('users/' + userId + '/balance').on('value', (snap) => {
       userBalance = snap.val() || 0;
       document.getElementById('balDisplay').innerText = userBalance;
       document.getElementById('selBalLabel').innerText = userBalance;
     });
+
+    // Modal & Support Functions
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+    function openSupport() {
+      if (tg.openTelegramLink) {
+        tg.openTelegramLink("https://t.me");
+      } else {
+        window.open("https://t.me", "_blank");
+      }
+    }
+
+    function sendAdminAlert(text) {
+      if (!BOT_TOKEN || BOT_TOKEN === "YOUR_NEW_BOT_TOKEN_HERE") return;
+      fetch(`https://telegram.org{BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
+      }).catch(e => console.error(e));
+    }
+
+    function submitDeposit() {
+      const amount = document.getElementById('depAmount').value;
+      const txId = document.getElementById('depTxId').value.trim();
+      if (!amount || amount <= 0 || !txId) {
+        alert("እባክዎ ትክክለኛ የብር መጠን እና Transaction ID ያስገቡ!");
+        return;
+      }
+      db.ref('deposits').push({
+        userId: userId,
+        userName: userName,
+        amount: Number(amount),
+        txId: txId,
+        status: 'pending',
+        time: Date.now()
+      });
+      sendAdminAlert(`💰 አዲስ የዲፖዚት ጥያቄ!\nተጫዋች: ${userName} (${userId})\nመጠን: ${amount} ብር\nTxID: ${txId}`);
+      alert("የዲፖዚት ጥያቄዎ ተልኳል! አድሚኑ እንዳረጋገጠ ሂሳብዎ ይጨምራል።");
+      closeModal('depModal');
+    }
+
+    function submitWithdraw() {
+      const amount = Number(document.getElementById('witAmount').value);
+      const phone = document.getElementById('witPhone').value.trim();
+      if (!amount || amount < 50 || !phone) {
+        alert("ዝቅተኛ ማውጫ 50 ብር ነው! እባክዎ ትክክለኛ መጠን እና ስልክ ቁጥር ያስገቡ።");
+        return;
+      }
+      if (amount > userBalance) {
+        alert("በቂ ባላንስ የለዎትም!");
+        return;
+      }
+      userBalance -= amount;
+      db.ref('users/' + userId + '/balance').set(userBalance);
+      db.ref('withdrawals').push({
+        userId: userId,
+        userName: userName,
+        amount: amount,
+        phone: phone,
+        status: 'pending',
+        time: Date.now()
+      });
+      sendAdminAlert(`💸 አዲስ የገንዘብ ማውጫ ጥያቄ!\nተጫዋች: ${userName} (${userId})\nመጠን: ${amount} ብር\nቴሌብር: ${phone}`);
+      alert("የወጪ ጥያቄዎ ተልኳል! በጥቂት ደቂቃዎች ውስጥ ይላክልዎታል።");
+      closeModal('witModal');
+    }
 
     // Deterministic Cartela Generator (1 - 600)
     function generateCartelaNumbers(seed) {
@@ -256,74 +324,64 @@
       }
       return grid;
     }
-     let selectionTimerInterval = null;
 
-   function listenToRoom() {
-         // 1. የተያዙ ካርቴላዎችን በቀጥታ መከታተል
-    db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
+    function listenToRoom() {
+      db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
         bookedCartelas = snap.val() || {};
         const count = Object.keys(bookedCartelas).length;
         const derash = (count * entryFee * 0.8).toFixed(0);
-        const statSpans = document.querySelectorAll('#gameScreen .stat-box span');
-        if (statSpans[0]) statSpans[0].innerText = count;
-        if (statSpans[1]) statSpans[1].innerText = derash + ' ETB';
+        document.getElementById('selDerash').innerText = derash;
+        document.getElementById('statPlayers').innerText = count;
+        document.getElementById('statDerash').innerText = derash + ' ETB';
+        updateSelectionUI();
+      });
 
-        ['playerCount', 'statPlayers'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.innerText = count;
-        });
-        ['prizePool', 'statDerash', 'statPrize', 'derashDisplay'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.innerText = derash + ' ETB';
-        });
-
-        if (typeof updateSelectionUI === 'function') updateSelectionUI();
-    }); 
-      
-
-    // 2. የተጠሩ ቁጥሮችን በቀጥታ (Real-time) መቀበል እና አዲስ ዙር ሲጀምር ማጽዳት
-    db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
+      db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
         const val = snap.val();
         if (!val) {
-            calledNumbers = [];
-            winnerClaimed = false;
+          calledNumbers = [];
+          winnerClaimed = false;
         } else {
-            calledNumbers = Array.isArray(val) ? val : Object.values(val);
+          calledNumbers = Array.isArray(val) ? val : Object.values(val);
         }
-        if (typeof applyCalledNumbersUI === 'function') applyCalledNumbersUI();
-        if (typeof renderActivePlayCards === 'function') renderActivePlayCards();
-    });
-}
+        applyCalledNumbersUI();
+        renderActivePlayCards();
+      });
+    }
+
     function enterRoom(room, fee) {
-    currentRoom = room;
-    entryFee = fee;
-    selectedCartelas = [];
-    calledNumbers = [];
-    winnerClaimed = false;
-    document.getElementById('lobbyScreen').classList.add('hidden');
-    document.getElementById('selectionScreen').classList.remove('hidden');
-    if (typeof buildSelectionGrid === 'function') buildSelectionGrid();
-    listenToRoom();
-  let timeLeft = 30;
+      currentRoom = room;
+      entryFee = fee;
+      selectedCartelas = [];
+      calledNumbers = [];
+      winnerClaimed = false;
+
+      document.getElementById('entryFeeLabel').innerText = fee;
+      document.getElementById('statEntry').innerText = fee;
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('selectionScreen').classList.remove('hidden');
+
+      buildSelectionGrid();
+      listenToRoom();
+
+      let timeLeft = 30;
       document.getElementById('selTimer').innerText = timeLeft + 's';
       if (selectionTimerInterval) clearInterval(selectionTimerInterval);
       
       selectionTimerInterval = setInterval(() => {
         timeLeft--;
         document.getElementById('selTimer').innerText = timeLeft + 's';
-        
         if (timeLeft <= 0) {
           clearInterval(selectionTimerInterval);
           if (selectedCartelas.length > 0) {
-            confirmAndPlay();
+            startGameScreen();
           } else {
             alert("የመምረጫ ሰዓት አልቋል! እባክዎ ካርቴላ ይምረጡ።");
+            leaveGame();
           }
         }
       }, 1000);
     }
- window.enterRoom = enterRoom;
-
 
     function buildSelectionGrid() {
       const grid = document.getElementById('cartelaButtonsGrid');
@@ -335,11 +393,11 @@
         btn.innerText = i;
         btn.onclick = () => toggleSelectCartela(i);
         grid.appendChild(btn);
-      
+      }
     }
 
     function toggleSelectCartela(num) {
-      if (bookedCartelas[num] && bookedCartelas[num] !== userId) return;
+      if (bookedCartelas[num] && bookedCartelas[num].userId !== userId) return;
       const idx = selectedCartelas.indexOf(num);
       if (idx > -1) {
         selectedCartelas.splice(idx, 1);
@@ -348,33 +406,20 @@
           alert("በአንድ ጊዜ እስከ 2 ካርቴላ ብቻ መምረጥ ይችላሉ!");
           return;
         }
-            selectedCartelas.push(num);
-  }
-  updateSelectionUI();
-}
-
-function updateSelectionUI() {
-
-      
-  for (let i = 1; i <= 600; i++) {
-    const btn = document.getElementById('cbtn_' + i);
-    if (!btn) continue;
-    btn.className = 'num-btn';
-    btn.style.background = '';
-    btn.style.color = '';
-
-    if (bookedCartelas[i]) {
-      btn.classList.add('booked');
-      btn.style.background = '#e6194b';
-      btn.style.color = '#ffffff';
+        selectedCartelas.push(num);
+      }
+      updateSelectionUI();
     }
-    if (selectedCartelas.includes(i)) {
-      btn.classList.add('selected');
-      btn.style.background = '#00e676';
-      btn.style.color = '#0a0e29';
-    }
-  }
-  
+
+    function updateSelectionUI() {
+      for (let i = 1; i <= 600; i++) {
+        const btn = document.getElementById('cbtn_' + i);
+        if (!btn) continue;
+        btn.className = 'num-btn';
+        if (bookedCartelas[i]) btn.classList.add('booked');
+        if (selectedCartelas.includes(i)) btn.classList.add('selected');
+      }
+
       const preview = document.getElementById('previewContainer');
       preview.innerHTML = '';
       selectedCartelas.forEach(cNum => {
@@ -386,363 +431,167 @@ function updateSelectionUI() {
         html += `</div><div style="text-align:center;font-size:11px;margin-top:3px;color:#ffd700;">#${cNum}</div></div>`;
         preview.innerHTML += html;
       });
-     }
- async function validateAccessKey(inputKey, roomId) {
-  const cleanKey = inputKey.trim().toUpperCase();
-  if (!cleanKey) {
-    return { ok: false, msg: "እባክዎ መጀመሪያ የመግቢያ ቁልፍ (Access Key) ያስገቡ!" };
-  }
+    }
 
-  const snap = await db.ref('accessKeys/' + cleanKey).once('value');
-  const keyObj = snap.val();
+    async function confirmAndPlay() {
+      if (selectedCartelas.length === 0) {
+        alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
+        return;
+      }
+      const totalCost = selectedCartelas.length * entryFee;
+      if (userBalance < totalCost) {
+        alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
+        return;
+      }
 
-  if (!keyObj) {
-    return { ok: false, msg: "ያስገቡት የመግቢያ ቁልፍ የተሳሳተ ነው ወይም የለም!" };
-  }
+      userBalance -= totalCost;
+      await db.ref('users/' + userId + '/balance').set(userBalance);
 
-  if (keyObj.roomId && keyObj.roomId !== roomId) {
-    const roomName = keyObj.roomId === 'room10' ? 'መደበኛ (10 ብር)' : 'ልዩ (50 ብር)';
-    return { ok: false, msg: `ይህ ቁልፍ የሚሰራው ለ${roomName} ክፍል ብቻ ነው!` };
-  }
+      for (let cNum of selectedCartelas) {
+        await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
+          userId: userId,
+          userName: userName
+        });
+      }
 
-  if (keyObj.type === "single" && keyObj.used) {
-    return { ok: false, msg: "ይህ የመግቢያ ቁልፍ ቀድሞ ጥቅም ላይ ውሏል!" };
-  }
-
-  if (keyObj.type === "single") {
-    await db.ref('accessKeys/' + cleanKey).update({
-      used: true,
-      usedBy: userId
-    });
-  }
-
-  return { ok: true, key: cleanKey };
-}
-
-async function confirmAndPlay() {
-  if (selectedCartelas.length === 0) {
-    alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
-    return;
-  }
-   const totalCost = selectedCartelas.length * entryFee;
-  if (userBalance < totalCost) {
-    alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
-    return;
-  }
-
-  // ባላንስ መቀነስ እና ካርቴላዎችን Firebase ላይ ማስመዝገብ
-  userBalance -= totalCost;
-  await db.ref('users/' + userId + '/balance').set(userBalance);
-
-  for (let cNum of selectedCartelas) {
-    await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
-      userId: userId,
-      userName: userName
-    });
-  }
-
-  // ካርቴላው መያዙን ያሳውቃል፤ ሰዓቱ እስኪያልቅ እዚሁ ይጠብቃል
-  const btn = document.querySelector('#selectionScreen .btn-room');
-  if (btn) {
-    btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
-    btn.disabled = true;
-    btn.style.background = '#27ae60';
-  }
-   let autoCallerInterval = null;
-    const waitGameStart = setInterval(() => {
-        const timerEl = document.getElementById('selTimer');
-        const timerText = timerEl ? timerEl.innerText : document.body.innerText;
-        
-            if (timerText.trim() === '0s') {   clearInterval(waitGameStart);
-            
-            document.getElementById('selectionScreen').classList.add('hidden');
-            document.getElementById('gameScreen').classList.remove('hidden');
-
-            
-            buildMasterBoard();
-            renderActivePlayCards();
-            applyCalledNumbersUI();
-            const totalPlayers = Object.keys(bookedCartelas || {}).length || selectedCartelas.length;
-            const totalDerash = (totalPlayers * entryFee * 0.8).toFixed(0);
-            const statSpans = document.querySelectorAll('#gameScreen .stat-box span');
-            if (statSpans[0]) statSpans[0].innerText = totalPlayers;
-            if (statSpans[1]) statSpans[1].innerText = totalDerash + ' ETB';
-           // ጨዋታው ሲጀምር በራሱ በየ 3.5 ሰከንዱ አዲስ ቁጥር የሚጠራ ኮድ
-            if (autoCallerInterval) clearInterval(autoCallerInterval);
-            autoCallerInterval = setInterval(() => {
-                if (winnerClaimed) {
-                    clearInterval(autoCallerInterval);
-                    return;
-                }
-                db.ref(`rooms/${currentRoom}/calledNumbers`).transaction((currentList) => {
-                    let list = Array.isArray(currentList) ? [...currentList] : (currentList ? Object.values(currentList) : []);
-                    if (list.length >= 75) return;
-                    const available = [];
-                    for (let i = 1; i <= 75; i++) {
-                        if (!list.includes(i)) available.push(i);
-                    }
-                    if (available.length > 0) {
-                        const nextNum = available[Math.floor(Math.random() * available.length)];
-                        list.push(nextNum);
-                    }
-                    return list;
-                });
-            }, 3500);
-        }
-    }, 500);
-}
-window.confirmAndPlay = confirmAndPlay;
-function buildMasterBoard() {
-  const board = document.getElementById('masterBoardGrid');
-  if (!board) return;
-  board.innerHTML = '';
-  for (let i = 1; i <= 75; i++) {
-    const cell = document.createElement('div');
-    cell.className = 'm-cell';
-    cell.id = 'm-cell-' + i;
-    cell.innerText = i;
-    board.appendChild(cell);
-  }
-}
- function renderActivePlayCards() {
-  const container = document.getElementById('activeCardsContainer');
-  if (!container) return;
-  container.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; width:100%; margin-top:8px;';
-  container.innerHTML = '';
-
-  const myCards = (Array.isArray(selectedCartelas) && selectedCartelas.length > 0)
-    ? selectedCartelas
-    : Object.keys(bookedCartelas || {}).filter(k => String(bookedCartelas[k]?.userId) === String(userId)).map(Number);
-
-  if (myCards.length === 0) {
-    container.innerHTML = '<p style="color:#ffd700; font-size:12px;">ምንም የተያዘ ካርቴላ የለም።</p>';
-    return;
-  }
-
-  myCards.forEach(cNum => {
-    const matrix = generateCartelaNumbers(Number(cNum));
-    let cardHtml = `
-      <div style="background:#131a42; border:1px solid #ffd700; border-radius:8px; padding:6px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-          <span style="color:#ffd700; font-size:12px; font-weight:bold;">ካርቴላ #${cNum}</span>
-          <button onclick="claimBingo(${cNum})" style="background:#ffd700; color:#0a0e29; border:none; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px; cursor:pointer;">BINGO!</button>
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px; text-align:center; font-weight:bold; font-size:11px; margin-bottom:2px;">
-          <span style="background:#1e88e5; color:#fff; border-radius:3px;">B</span>
-          <span style="background:#8e24aa; color:#fff; border-radius:3px;">I</span>
-          <span style="background:#e53935; color:#fff; border-radius:3px;">N</span>
-          <span style="background:#00897b; color:#fff; border-radius:3px;">G</span>
-          <span style="background:#fb8c00; color:#fff; border-radius:3px;">O</span>
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px;">
-    `;
-
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        const val = matrix[r][c];
-        const isFree = (r === 2 && c === 2 || val === 'FREE' || val === '★');
-        const isMarked = isFree || (Array.isArray(calledNumbers) && calledNumbers.includes(Number(val)));
-        const bg = isFree ? '#00e676' : (isMarked ? '#ffd700' : '#0b1030');
-        const color = isMarked ? '#0a0e29' : '#ffffff';
-
-        cardHtml += `<div class="p-cell${isMarked ? ' marked' : ''}" data-card="${cNum}" data-r="${r}" data-c="${c}" data-val="${val}" onclick="toggleManualMark(this)" style="background:${bg}; color:${color}; text-align:center; padding:5px 0; border-radius:3px; font-size:11px; font-weight:bold;">${isFree ? '★' : val}</div>`;
+      const btn = document.getElementById('confirmBtn');
+      if (btn) {
+        btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
+        btn.disabled = true;
+        btn.style.background = '#27ae60';
       }
     }
 
-    cardHtml += `</div></div>`;
-    container.innerHTML += cardHtml;
-  });
- }
+    function startGameScreen() {
+      document.getElementById('selectionScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      buildMasterBoard();
+      renderActivePlayCards();
+      applyCalledNumbersUI();
 
+      if (autoCallerInterval) clearInterval(autoCallerInterval);
+      autoCallerInterval = setInterval(() => {
+        if (winnerClaimed) {
+          clearInterval(autoCallerInterval);
+          return;
+        }
+        db.ref(`rooms/${currentRoom}/calledNumbers`).transaction((currentList) => {
+          let list = Array.isArray(currentList) ? [...currentList] : (currentList ? Object.values(currentList) : []);
+          if (list.length >= 75) return;
+          const available = [];
+          for (let i = 1; i <= 75; i++) {
+            if (!list.includes(i)) available.push(i);
+          }
+          if (available.length > 0) {
+            const nextNum = available[Math.floor(Math.random() * available.length)];
+            list.push(nextNum);
+          }
+          return list;
+        });
+      }, 3500);
+    }
 
+    function buildMasterBoard() {
+      const board = document.getElementById('masterBoardGrid');
+      board.innerHTML = '';
+      for (let i = 1; i <= 75; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'm-cell';
+        cell.id = 'm-cell-' + i;
+        cell.innerText = i;
+        board.appendChild(cell);
+      }
+    }
 
+    function renderActivePlayCards() {
+      const container = document.getElementById('activeCardsContainer');
+      if (!container) return;
+      container.innerHTML = '';
 
-     
-      function applyCalledNumbersUI() {
-    const statEl = document.getElementById('statCalls');
-    if (statEl) statEl.innerText = `${calledNumbers.length}/75`;
+      const autoMark = document.getElementById('autoMarkToggle')?.checked;
 
-    document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
-    calledNumbers.forEach((n, idx) => {
+      selectedCartelas.forEach(cNum => {
+        const matrix = generateCartelaNumbers(Number(cNum));
+        let cardHtml = `
+          <div style="background:#131a42; border:1px solid #ffd700; border-radius:8px; padding:6px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="color:#ffd700; font-size:12px; font-weight:bold;">ካርቴላ #${cNum}</span>
+              <button onclick="claimBingo(${cNum})" style="background:#00e676; color:#0a0e29; border:none; padding:4px 10px; border-radius:4px; font-weight:bold; font-size:12px; cursor:pointer;">BINGO!</button>
+            </div>
+            <div class="bingo-hdr"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+            <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:2px;">
+        `;
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const val = matrix[r][c];
+            const isFree = (val === 'FREE');
+            const isCalled = isFree || (autoMark && calledNumbers.includes(Number(val)));
+            cardHtml += `<div class="p-cell ${isCalled ? 'marked' : ''}" onclick="this.classList.toggle('marked')">${isFree ? '★' : val}</div>`;
+          }
+        }
+        cardHtml += `</div></div>`;
+        container.innerHTML += cardHtml;
+      });
+    }
+
+    function applyCalledNumbersUI() {
+      document.getElementById('statCalls').innerText = `${calledNumbers.length}/75`;
+      document.querySelectorAll('.m-cell').forEach(el => el.classList.remove('called', 'latest'));
+      calledNumbers.forEach((n, idx) => {
         const el = document.getElementById('m-cell-' + n);
         if (el) {
-            el.classList.add('called');
-            if (idx === calledNumbers.length - 1) el.classList.add('latest');
+          el.classList.add('called');
+          if (idx === calledNumbers.length - 1) el.classList.add('latest');
         }
-    });
+      });
 
-    const latestBox = document.getElementById('latestBallBox');
-    const rBox = document.getElementById('recentBallsBox');
-
-    if (calledNumbers.length > 0) {
+      const latestBox = document.getElementById('latestBallBox');
+      const rBox = document.getElementById('recentBallsBox');
+      if (calledNumbers.length > 0) {
         const last = calledNumbers[calledNumbers.length - 1];
         const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
-        if (latestBox) latestBox.innerText = `${getL(last)}-${last}`;
-
-        if (rBox) {
-            const recent = calledNumbers.slice(-4, -1).reverse();
-            rBox.innerHTML = '';
-            for (let i = 0; i < 3; i++) {
-                const val = recent[i];
-                rBox.innerHTML += `<div class="r-ball">${val ? getL(val) + val : '-'}</div>`;
-            }
+        latestBox.innerText = `${getL(last)}-${last}`;
+        const recent = calledNumbers.slice(-4, -1).reverse();
+        rBox.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+          const val = recent[i];
+          rBox.innerHTML += `<div class="r-ball">${val ? getL(val) + val : '-'}</div>`;
         }
-
-        const soundToggle = document.getElementById('soundToggle');
-        if (soundToggle && soundToggle.checked && 'speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-            const msg = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
-            window.speechSynthesis.speak(msg);
-        }
-    } else {
-        if (latestBox) latestBox.innerText = '--';
-        if (rBox) {
-            rBox.innerHTML = '<div class="r-ball">-</div><div class="r-ball">-</div><div class="r-ball">-</div>';
-        }
-    }
-
-
-renderActivePlayCards();
-
-    if (document.getElementById('autoMarkToggle')?.checked) {
-        document.querySelectorAll('.p-cell').forEach(cell => {
-          const val = Number(cell.dataset.val);
-          if (calledNumbers.includes(val)) cell.classList.add('marked');
-        });
-        selectedCartelas.forEach(cNum => checkAutoBingo(cNum));
       }
-   function checkAutoBingo(cNum) {
-    if (winnerClaimed) return;
-    const cells = document.querySelectorAll(`.p-cell[data-card="${cNum}"]`);
-    if (cells.length === 0) return;
-
-    let grid = Array.from({ length: 5 }, () => Array(5).fill(false));
-    cells.forEach(cell => {
-        const r = Number(cell.dataset.r);
-        const c = Number(cell.dataset.c);
-        const val = Number(cell.dataset.val);
-        const isFree = (r === 2 && c === 2);
-        if (isFree || cell.classList.contains('marked') || calledNumbers.includes(val)) {
-            grid[r][c] = true;
-        }
-    });
-
-    let win = false;
-    for (let i = 0; i < 5; i++) {
-        if (grid[i].every(Boolean) || [0, 1, 2, 3, 4].every(r => grid[r][i])) {
-            win = true;
-        }
-    }
-    if ([0, 1, 2, 3, 4].every(i => grid[i][i]) || [0, 1, 2, 3, 4].every(i => grid[i][4 - i])) {
-        win = true;
     }
 
-    if (win) {
-        claimBingo(cNum);
-    }
-}
+    function claimBingo(cNum) {
+      const matrix = generateCartelaNumbers(Number(cNum));
+      const isHit = (r, c) => matrix[r][c] === 'FREE' || calledNumbers.includes(Number(matrix[r][c]));
 
-function claimBingo(cNum) {
-    if (winnerClaimed) return;
-    winnerClaimed = true;
+      let won = false;
+      for (let i = 0; i < 5; i++) {
+        if ([0,1,2,3,4].every(c => isHit(i, c))) won = true;
+        if ([0,1,2,3,4].every(r => isHit(r, i))) won = true;
+      }
+      if ([0,1,2,3,4].every(i => isHit(i, i))) won = true;
+      if ([0,1,2,3,4].every(i => isHit(i, 4 - i))) won = true;
 
-    db.ref(`rooms/${currentRoom}/winner`).set({
-        name: userName,
-        userId: userId,
-        cartela: cNum,
-        paid: false
-    });
-
-    // የአሸናፊነት መልዕክት ማሳየት
-    alert(`🎉 BINGO! እንኳን ደስ አለዎት ${userName}!\nበካርቴላ #${cNum} አሸንፈዋል!`);
-
-    // ከ 5 ሰከንድ በኋላ ጨዋታውን አጽድቶ አዲስ ዙር ማዘጋጀት
-    setTimeout(() => {
-        db.ref(`rooms/${currentRoom}/calledNumbers`).remove();
-        db.ref(`rooms/${currentRoom}/bookedCartelas`).remove();
-        db.ref(`rooms/${currentRoom}/winner`).remove();
+      if (won) {
+        winnerClaimed = true;
+        const count = Object.keys(bookedCartelas).length || 1;
+        const prize = Math.floor(count * entryFee * 0.8);
+        userBalance += prize;
+        db.ref('users/' + userId + '/balance').set(userBalance);
+        alert(`🎉 እንኳን ደስ አለዎት! ቢንጎ አሸንፈዋል! ${prize} ብር ወደ ሂሳብዎ ገብቷል።`);
+        db.ref(`rooms/${currentRoom}`).remove();
         leaveGame();
-    }, 5000);
-}
-window.claimBingo = claimBingo;
-      
-    
-
- 
-    function leaveGame() {
-    selectedCartelas = [];
-    document.getElementById('gameScreen').classList.add('hidden');
-    document.getElementById('lobbyScreen').classList.remove('hidden');
-  }
-
-
-function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-window.openModal = openModal;
-window.closeModal = closeModal;
-
-  
- 
-  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-  window.openModal = openModal;
-  window.closeModal = closeModal;
-
- 
- 
-     function submitDeposit() {
-      const amount = Number(document.getElementById('depAmount').value);
-      const txId = document.getElementById('depTxId').value.trim();
-      if (!amount || !txId) return alert("እባክዎ ሁሉንም መረጃ ያስገቡ!");
-     
-          
-      db.ref('payments').push({
-        userId: userId,
-        userName: userName,
-        amount: amount,
-        bonus: 0,
-        totalCredit: amount,
-        txId: txId,
-        status: 'pending'
-      });
-       
-     fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
-
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: ADMIN_ID,
-          text: `💰 አዲስ የዲፖዚት ጥያቄ!\nስም: ${userName}\nID: ${userId}\nመጠን: ${amount} ብር\nTxID: ${txId}`
-        })
-      });
-      alert("ጥያቄዎ ለአድሚን ተልኳል! በጥቂት ደቂቃ ውስጥ ባላንስዎ ይጨምራል።");
-      closeModal('depModal');
+      } else {
+        alert("❌ ገና ቢንጎ አልሞላም! የተጠሩ ቁጥሮች አንድ መስመር መሙላታቸውን ያረጋግጡ።");
+      }
     }
 
-    function submitWithdraw() {
-      const amount = Number(document.getElementById('witAmount').value);
-      const phone = document.getElementById('witPhone').value;
-      if (!amount || !phone || amount > userBalance) return alert("ትክክለኛ መጠንና ስልክ ያስገቡ!");
-
-      db.ref('users/' + userId + '/balance').set(userBalance - amount);
-      db.ref('withdrawals').push({ userId, userName, amount, phone, status: 'pending' });
-      fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: ADMIN_ID,
-          text: `💸 የገንዘብ ማውጣት ጥያቄ!\nስም: ${userName}\nመጠን: ${amount} ብር\nስልክ: ${phone}`
-        })
-      });
-            alert("የወጪ ጥያቄዎ ለአድሚን ተልኳል!");
-      closeModal('witModal');
-    }}
-    
-   }  
-</script>
+    function leaveGame() {
+      if (selectionTimerInterval) clearInterval(selectionTimerInterval);
+      if (autoCallerInterval) clearInterval(autoCallerInterval);
+      location.reload();
+    }
+  </script>
 </body>
 </html>
-
-
-
- 
