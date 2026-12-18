@@ -123,8 +123,8 @@
   <!-- 3. ACTIVE GAME SCREEN -->
   <div id="gameScreen" class="hidden">
     <div class="game-stats">
-      <div class="stat-box">ተጫዋቾች<span id="statPlayers">0</span></div>
-      <div class="stat-box">ደራሽ<span id="statDerash">0 ETB</span></div>
+      <div class="stat-box">ተጫዋቾች<span id="statPlayers">1</span></div>
+      <div class="stat-box">ደራሽ<span id="statDerash">8 ETB</span></div>
       <div class="stat-box">ጥሪ<span id="statCalls">0/75</span></div>
       <div class="stat-box">መግቢያ<span id="statEntry">10</span></div>
       <div class="stat-box">GAME ID<span id="statGameId">#MB01</span></div>
@@ -221,7 +221,7 @@
       });
     }
 
-    // Attach Button Listeners Safely
+    // Attach Button Listeners
     document.getElementById('btnRoom10').onclick = () => enterRoom('room10', 10);
     document.getElementById('btnRoom50').onclick = () => enterRoom('room50', 50);
     document.getElementById('btnOpenDep').onclick = () => openModal('depModal');
@@ -312,15 +312,19 @@
       return grid;
     }
 
+    function updateStatsDisplay() {
+      const count = Math.max(Object.keys(bookedCartelas).length, selectedCartelas.length);
+      const derash = Math.floor(count * entryFee * 0.8);
+      document.getElementById('selDerash').innerText = derash;
+      document.getElementById('statPlayers').innerText = count;
+      document.getElementById('statDerash').innerText = derash + ' ETB';
+    }
+
     function listenToRoom() {
       if (!db) return;
       db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
         bookedCartelas = snap.val() || {};
-        const count = Object.keys(bookedCartelas).length;
-        const derash = (count * entryFee * 0.8).toFixed(0);
-        document.getElementById('selDerash').innerText = derash;
-        document.getElementById('statPlayers').innerText = count;
-        document.getElementById('statDerash').innerText = derash + ' ETB';
+        updateStatsDisplay();
         updateSelectionUI();
       });
 
@@ -334,6 +338,7 @@
         }
         applyCalledNumbersUI();
         renderActivePlayCards();
+        checkAutoBingo();
       });
     }
 
@@ -351,6 +356,7 @@
 
       buildSelectionGrid();
       listenToRoom();
+      updateStatsDisplay();
 
       let timeLeft = 30;
       document.getElementById('selTimer').innerText = timeLeft + 's';
@@ -396,6 +402,7 @@
         }
         selectedCartelas.push(num);
       }
+      updateStatsDisplay();
       updateSelectionUI();
     }
 
@@ -436,6 +443,11 @@
       document.getElementById('balDisplay').innerText = userBalance;
       document.getElementById('selBalLabel').innerText = userBalance;
 
+      for (let cNum of selectedCartelas) {
+        bookedCartelas[cNum] = { userId: userId, userName: userName };
+      }
+      updateStatsDisplay();
+
       if (db) {
         await db.ref('users/' + userId + '/balance').set(userBalance);
         for (let cNum of selectedCartelas) {
@@ -459,6 +471,7 @@
       buildMasterBoard();
       renderActivePlayCards();
       applyCalledNumbersUI();
+      updateStatsDisplay();
 
       if (autoCallerInterval) clearInterval(autoCallerInterval);
       autoCallerInterval = setInterval(() => {
@@ -488,6 +501,7 @@
             calledNumbers.push(available[Math.floor(Math.random() * available.length)]);
             applyCalledNumbersUI();
             renderActivePlayCards();
+            checkAutoBingo();
           }
         }
       }, 3500);
@@ -553,7 +567,19 @@
       if (calledNumbers.length > 0) {
         const last = calledNumbers[calledNumbers.length - 1];
         const getL = (n) => n <= 15 ? 'B' : n <= 30 ? 'I' : n <= 45 ? 'N' : n <= 60 ? 'G' : 'O';
-        latestBox.innerText = `${getL(last)}-${last}`;
+        const callText = `${getL(last)}-${last}`;
+        latestBox.innerText = callText;
+
+        // ድምፅ ማሰማት (Voice Call)
+        if (document.getElementById('soundToggle')?.checked && 'speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
+            utter.rate = 1.1;
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }
+
         const recent = calledNumbers.slice(-4, -1).reverse();
         rBox.innerHTML = '';
         for (let i = 0; i < 3; i++) {
@@ -563,29 +589,56 @@
       }
     }
 
-    window.claimBingo = function(cNum) {
+    function hasBingoPattern(cNum) {
       const matrix = generateCartelaNumbers(Number(cNum));
       const isHit = (r, c) => matrix[r][c] === 'FREE' || calledNumbers.includes(Number(matrix[r][c]));
 
-      let won = false;
       for (let i = 0; i < 5; i++) {
-        if ([0,1,2,3,4].every(c => isHit(i, c))) won = true;
-        if ([0,1,2,3,4].every(r => isHit(r, i))) won = true;
+        if ([0,1,2,3,4].every(c => isHit(i, c))) return true;
+        if ([0,1,2,3,4].every(r => isHit(r, i))) return true;
       }
-      if ([0,1,2,3,4].every(i => isHit(i, i))) won = true;
-      if ([0,1,2,3,4].every(i => isHit(i, 4 - i))) won = true;
+      if ([0,1,2,3,4].every(i => isHit(i, i))) return true;
+      if ([0,1,2,3,4].every(i => isHit(i, 4 - i))) return true;
+      return false;
+    }
 
-      if (won) {
-        winnerClaimed = true;
-        const count = Object.keys(bookedCartelas).length || 1;
-        const prize = Math.floor(count * entryFee * 0.8);
-        userBalance += prize;
-        if (db) {
-          db.ref('users/' + userId + '/balance').set(userBalance);
-          db.ref(`rooms/${currentRoom}`).remove();
+    // አንድ መስመር ሲዘጋ በራሱ BINGO እንዲል (Auto-Bingo)
+    function checkAutoBingo() {
+      if (winnerClaimed) return;
+      const autoMark = document.getElementById('autoMarkToggle')?.checked;
+      if (!autoMark) return;
+
+      for (let cNum of selectedCartelas) {
+        if (hasBingoPattern(cNum)) {
+          declareWinner(cNum);
+          break;
         }
-        alert(`🎉 እንኳን ደስ አለዎት! ቢንጎ አሸንፈዋል! ${prize} ብር ወደ ሂሳብዎ ገብቷል።`);
+      }
+    }
+
+    function declareWinner(cNum) {
+      if (winnerClaimed) return;
+      winnerClaimed = true;
+      if (autoCallerInterval) clearInterval(autoCallerInterval);
+
+      const count = Math.max(Object.keys(bookedCartelas).length, selectedCartelas.length, 1);
+      const prize = Math.floor(count * entryFee * 0.8);
+      userBalance += prize;
+
+      if (db) {
+        db.ref('users/' + userId + '/balance').set(userBalance);
+        db.ref(`rooms/${currentRoom}`).remove();
+      }
+
+      setTimeout(() => {
+        alert(`🎉 BINGO! እንኳን ደስ አለዎት! በካርቴላ #${cNum} አሸንፈዋል! ${prize} ብር ወደ ሂሳብዎ ገብቷል።`);
         leaveGame();
+      }, 400);
+    }
+
+    window.claimBingo = function(cNum) {
+      if (hasBingoPattern(cNum)) {
+        declareWinner(cNum);
       } else {
         alert("❌ ገና ቢንጎ አልሞላም! የተጠሩ ቁጥሮች አንድ መስመር መሙላታቸውን ያረጋግጡ።");
       }
