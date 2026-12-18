@@ -205,6 +205,7 @@
     let winnerClaimed = false;
     let selectionTimerInterval = null;
     let autoCallerInterval = null;
+    let isGameStarted = false;
 
     if (db) {
       const userRef = db.ref('users/' + userId);
@@ -239,13 +240,8 @@
       else window.open(url, "_blank");
     };
 
-    function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     function submitDeposit() {
       const amount = document.getElementById('depAmount').value;
@@ -322,12 +318,30 @@
 
     function listenToRoom() {
       if (!db) return;
+
+      // 1. የተያዙ ካርቴላዎችን እና የራስዎን ቀድሞ የተያዙ ካርቴላዎች መመለስ
       db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
         bookedCartelas = snap.val() || {};
+        
+        // ተጫዋቹ ወጥቶ ከተመለሰ ቀድሞ የያዛቸውን ካርቴላዎች ወደ selectedCartelas ይመልሳል
+        const mySaved = Object.keys(bookedCartelas)
+          .filter(k => String(bookedCartelas[k].userId) === userId)
+          .map(Number);
+        if (mySaved.length > 0) {
+          selectedCartelas = mySaved;
+          const btn = document.getElementById('confirmBtn');
+          if (btn) {
+            btn.innerText = `✅ ${selectedCartelas.length} ካርቴላ ተይዟል! ሰዓቱ እስኪያልቅ ይጠብቁ...`;
+            btn.disabled = true;
+            btn.style.background = '#27ae60';
+          }
+        }
+
         updateStatsDisplay();
         updateSelectionUI();
       });
 
+      // 2. የተጠሩ ቁጥሮችን መከታተል
       db.ref(`rooms/${currentRoom}/calledNumbers`).on('value', (snap) => {
         const val = snap.val();
         if (!val) {
@@ -342,12 +356,64 @@
       });
     }
 
+    // የሰርቨር ሰዓት (Synchronized Server Timer) መቆጣጠሪያ
+    function startSyncedTimer() {
+      if (selectionTimerInterval) clearInterval(selectionTimerInterval);
+
+      if (!db) {
+        let localTime = 30;
+        selectionTimerInterval = setInterval(() => {
+          localTime--;
+          document.getElementById('selTimer').innerText = Math.max(0, localTime) + 's';
+          if (localTime <= 0) {
+            clearInterval(selectionTimerInterval);
+            if (selectedCartelas.length > 0) startGameScreen();
+            else leaveGame();
+          }
+        }, 1000);
+        return;
+      }
+
+      const endTimeRef = db.ref(`rooms/${currentRoom}/roundEndTime`);
+      endTimeRef.once('value', async (snap) => {
+        let endTime = snap.val();
+        const now = Date.now();
+
+        // አዲስ ዙር ከሆነ ወይም የድሮው ዙር ካለቀ አዲስ 30 ሰከንድ ሰዓት ያስቀምጣል
+        if (!endTime || now > endTime + 120000) {
+          endTime = now + 30000;
+          await db.ref(`rooms/${currentRoom}`).set({
+            roundEndTime: endTime,
+            bookedCartelas: null,
+            calledNumbers: null
+          });
+        }
+
+        selectionTimerInterval = setInterval(() => {
+          const remaining = Math.ceil((endTime - Date.now()) / 1000);
+          if (remaining > 0) {
+            document.getElementById('selTimer').innerText = remaining + 's';
+          } else {
+            document.getElementById('selTimer').innerText = '0s';
+            clearInterval(selectionTimerInterval);
+            if (selectedCartelas.length > 0) {
+              startGameScreen();
+            } else {
+              alert("ጨዋታው ጀምሯል! ካርቴላ ስላልያዙ ቀጣዩን ዙር ይጠብቁ።");
+              leaveGame();
+            }
+          }
+        }, 500);
+      });
+    }
+
     function enterRoom(room, fee) {
       currentRoom = room;
       entryFee = fee;
       selectedCartelas = [];
       calledNumbers = [];
       winnerClaimed = false;
+      isGameStarted = false;
 
       document.getElementById('entryFeeLabel').innerText = fee;
       document.getElementById('statEntry').innerText = fee;
@@ -356,25 +422,8 @@
 
       buildSelectionGrid();
       listenToRoom();
+      startSyncedTimer();
       updateStatsDisplay();
-
-      let timeLeft = 30;
-      document.getElementById('selTimer').innerText = timeLeft + 's';
-      if (selectionTimerInterval) clearInterval(selectionTimerInterval);
-      
-      selectionTimerInterval = setInterval(() => {
-        timeLeft--;
-        document.getElementById('selTimer').innerText = timeLeft + 's';
-        if (timeLeft <= 0) {
-          clearInterval(selectionTimerInterval);
-          if (selectedCartelas.length > 0) {
-            startGameScreen();
-          } else {
-            alert("የመምረጫ ሰዓት አልቋል! እባክዎ ካርቴላ ይምረጡ።");
-            leaveGame();
-          }
-        }
-      }, 1000);
     }
 
     function buildSelectionGrid() {
@@ -391,7 +440,7 @@
     }
 
     function toggleSelectCartela(num) {
-      if (bookedCartelas[num] && bookedCartelas[num].userId !== userId) return;
+      if (bookedCartelas[num] && String(bookedCartelas[num].userId) !== userId) return;
       const idx = selectedCartelas.indexOf(num);
       if (idx > -1) {
         selectedCartelas.splice(idx, 1);
@@ -433,27 +482,28 @@
         alert("እባክዎ ቢያንስ 1 ካርቴላ ይምረጡ!");
         return;
       }
-      const totalCost = selectedCartelas.length * entryFee;
+
+      // ቀድሞ ያልተከፈለባቸውን ካርቴላዎች ብቻ ያሰላል
+      const newCartelas = selectedCartelas.filter(cNum => !bookedCartelas[cNum]);
+      const totalCost = newCartelas.length * entryFee;
+
       if (userBalance < totalCost) {
         alert("በቂ ባላንስ የለዎትም! እባክዎ ዲፖዚት ያድርጉ።");
         return;
       }
 
-      userBalance -= totalCost;
-      document.getElementById('balDisplay').innerText = userBalance;
-      document.getElementById('selBalLabel').innerText = userBalance;
+      if (totalCost > 0) {
+        userBalance -= totalCost;
+        document.getElementById('balDisplay').innerText = userBalance;
+        document.getElementById('selBalLabel').innerText = userBalance;
 
-      for (let cNum of selectedCartelas) {
-        bookedCartelas[cNum] = { userId: userId, userName: userName };
-      }
-      updateStatsDisplay();
-
-      if (db) {
-        await db.ref('users/' + userId + '/balance').set(userBalance);
-        for (let cNum of selectedCartelas) {
-          await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
-            userId: userId, userName: userName
-          });
+        if (db) {
+          await db.ref('users/' + userId + '/balance').set(userBalance);
+          for (let cNum of newCartelas) {
+            await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
+              userId: userId, userName: userName
+            });
+          }
         }
       }
 
@@ -466,6 +516,9 @@
     }
 
     function startGameScreen() {
+      if (isGameStarted) return;
+      isGameStarted = true;
+
       document.getElementById('selectionScreen').classList.add('hidden');
       document.getElementById('gameScreen').classList.remove('hidden');
       buildMasterBoard();
@@ -570,7 +623,6 @@
         const callText = `${getL(last)}-${last}`;
         latestBox.innerText = callText;
 
-        // ድምፅ ማሰማት (Voice Call)
         if (document.getElementById('soundToggle')?.checked && 'speechSynthesis' in window) {
           try {
             window.speechSynthesis.cancel();
@@ -602,7 +654,6 @@
       return false;
     }
 
-    // አንድ መስመር ሲዘጋ በራሱ BINGO እንዲል (Auto-Bingo)
     function checkAutoBingo() {
       if (winnerClaimed) return;
       const autoMark = document.getElementById('autoMarkToggle')?.checked;
