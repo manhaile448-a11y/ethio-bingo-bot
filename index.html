@@ -84,21 +84,21 @@
 
     <div class="lobby-card">
       <h3 style="margin-bottom: 15px;">የመጫወቻ ደረጃ ይምረጡ</h3>
-      <button class="btn-room" onclick="enterRoom('room10', 10)">በ 10 ብር ይጫወቱ</button>
-      <button class="btn-room" onclick="enterRoom('room50', 50)">በ 50 ብር ይጫወቱ</button>
+      <button class="btn-room" id="btnRoom10">በ 10 ብር ይጫወቱ</button>
+      <button class="btn-room" id="btnRoom50">በ 50 ብር ይጫወቱ</button>
       
       <div class="btn-wallet-row">
-        <button class="btn-sub btn-dep" onclick="openModal('depModal')">➕ ዲፖዚት (Deposit)</button>
-        <button class="btn-sub btn-wit" onclick="openModal('witModal')">💸 ገንዘብ አውጣ</button>
+        <button class="btn-sub btn-dep" id="btnOpenDep">➕ ዲፖዚት (Deposit)</button>
+        <button class="btn-sub btn-wit" id="btnOpenWit">💸 ገንዘብ አውጣ</button>
       </div>
 
-      <button class="btn-sup" onclick="openSupport()">💬 እርዳታ / Support</button>
+      <button class="btn-sup" id="btnSupport">💬 እርዳታ / Support</button>
     </div>
 
     <div class="bottom-nav">
       <div class="nav-item active" onclick="location.reload()">🎮<br>Game</div>
       <div class="nav-item" onclick="location.reload()">🔄<br>Refresh</div>
-      <div class="nav-item" onclick="openModal('depModal')">💳<br>Wallet</div>
+      <div class="nav-item" id="navWallet">💳<br>Wallet</div>
     </div>
   </div>
 
@@ -116,7 +116,7 @@
     <div class="preview-row" id="previewContainer"></div>
 
     <div style="padding: 10px;">
-      <button class="btn-room" id="confirmBtn" style="padding:10px; font-size:15px;" onclick="confirmAndPlay()">✅ ካርቴላ አረጋግጥና ወደ ጨዋታ ግባ</button>
+      <button class="btn-room" id="confirmBtn" style="padding:10px; font-size:15px;">✅ ካርቴላ አረጋግጥና ወደ ጨዋታ ግባ</button>
     </div>
   </div>
 
@@ -149,7 +149,7 @@
 
     <div class="game-controls">
       <label style="font-size:12px;"><input type="checkbox" id="soundToggle" checked> 🔊 ድምፅ</label>
-      <button class="btn-leave" onclick="leaveGame()">🚪 ውጣ</button>
+      <button class="btn-leave" id="btnLeaveGame">🚪 ውጣ</button>
       <label style="font-size:12px;"><input type="checkbox" id="autoMarkToggle" checked> ⚡ በራሱ ይንካ</label>
     </div>
   </div>
@@ -161,8 +161,8 @@
       <p style="font-size:13px; color:#ffd700; background:#1e2759; padding:8px; border-radius:8px; margin:8px 0;">ወደ ቴሌብር: <strong style="color:#00e676; font-size:15px;">0945846329</strong> (ሀይለእየሱስ) ብር ከላኩ በኋላ Transaction ID ያስገቡ</p>
       <input type="number" id="depAmount" placeholder="የብር መጠን (ለምሳሌ: 50)">
       <input type="text" id="depTxId" placeholder="Transaction ID ያስገቡ">
-      <button class="btn-room" style="padding:10px; font-size:14px;" onclick="submitDeposit()">ላክ (Submit)</button>
-      <button class="btn-sub btn-wit" style="width:100%; margin-top:6px;" onclick="closeModal('depModal')">ዝጋ</button>
+      <button class="btn-room" style="padding:10px; font-size:14px;" id="btnSubmitDep">ላክ (Submit)</button>
+      <button class="btn-sub btn-wit" style="width:100%; margin-top:6px;" id="btnCloseDep">ዝጋ</button>
     </div>
   </div>
 
@@ -172,22 +172,27 @@
       <h3>💸 ገንዘብ ወጪ ያድርጉ</h3>
       <input type="number" id="witAmount" placeholder="የብር መጠን">
       <input type="text" id="witPhone" placeholder="የቴሌብር ስልክ ቁጥር (09...)">
-      <button class="btn-room" style="padding:10px; font-size:14px;" onclick="submitWithdraw()">ጥያቄ ላክ</button>
-      <button class="btn-sub btn-wit" style="width:100%; margin-top:6px;" onclick="closeModal('witModal')">ዝጋ</button>
+      <button class="btn-room" style="padding:10px; font-size:14px;" id="btnSubmitWit">ጥያቄ ላክ</button>
+      <button class="btn-sub btn-wit" style="width:100%; margin-top:6px;" id="btnCloseWit">ዝጋ</button>
     </div>
   </div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) tg.expand();
 
-    const firebaseConfig = {
-      databaseURL: "https://firebaseio.com"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    let db = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        const dbUrl = "https://ethio-bingo-b312b-default-rtdb" + ".firebaseio.com";
+        firebase.initializeApp({ databaseURL: dbUrl });
+        db = firebase.database();
+      }
+    } catch (e) {
+      console.error("Firebase init error:", e);
+    }
 
-    const user = tg?.initDataUnsafe?.user || { id: "test_user_1", first_name: "Player" };
+    const user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: "test_user_1", first_name: "Player" };
     const userId = String(user.id);
     const userName = user.first_name || "Player";
 
@@ -201,23 +206,38 @@
     let selectionTimerInterval = null;
     let autoCallerInterval = null;
 
-    // 1. Load User Balance & Give 10 Birr Welcome Bonus
-    const userRef = db.ref('users/' + userId);
-    userRef.once('value', (snap) => {
-      if (!snap.exists() || !snap.val().bonusReceived) {
-        userRef.update({
-          name: userName,
-          balance: 10,
-          bonusReceived: true
-        });
-      }
-    });
+    if (db) {
+      const userRef = db.ref('users/' + userId);
+      userRef.once('value', (snap) => {
+        if (!snap.exists() || !snap.val().bonusReceived) {
+          userRef.update({ name: userName, balance: 10, bonusReceived: true });
+        }
+      });
 
-    db.ref('users/' + userId + '/balance').on('value', (snap) => {
-      userBalance = snap.val() !== null ? snap.val() : 10;
-      document.getElementById('balDisplay').innerText = userBalance;
-      document.getElementById('selBalLabel').innerText = userBalance;
-    });
+      db.ref('users/' + userId + '/balance').on('value', (snap) => {
+        userBalance = snap.val() !== null ? snap.val() : 10;
+        document.getElementById('balDisplay').innerText = userBalance;
+        document.getElementById('selBalLabel').innerText = userBalance;
+      });
+    }
+
+    // Attach Button Listeners Safely
+    document.getElementById('btnRoom10').onclick = () => enterRoom('room10', 10);
+    document.getElementById('btnRoom50').onclick = () => enterRoom('room50', 50);
+    document.getElementById('btnOpenDep').onclick = () => openModal('depModal');
+    document.getElementById('navWallet').onclick = () => openModal('depModal');
+    document.getElementById('btnOpenWit').onclick = () => openModal('witModal');
+    document.getElementById('btnCloseDep').onclick = () => closeModal('depModal');
+    document.getElementById('btnCloseWit').onclick = () => closeModal('witModal');
+    document.getElementById('btnSubmitDep').onclick = submitDeposit;
+    document.getElementById('btnSubmitWit').onclick = submitWithdraw;
+    document.getElementById('confirmBtn').onclick = confirmAndPlay;
+    document.getElementById('btnLeaveGame').onclick = leaveGame;
+    document.getElementById('btnSupport').onclick = () => {
+      const url = "https://" + "t.me/ethio_bingo_support_bot";
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    };
 
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
@@ -227,15 +247,6 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    function openSupport() {
-      const supportUrl = "https://t.me";
-      if (tg && tg.openTelegramLink) {
-        tg.openTelegramLink(supportUrl);
-      } else {
-        window.open(supportUrl, "_blank");
-      }
-    }
-
     function submitDeposit() {
       const amount = document.getElementById('depAmount').value;
       const txId = document.getElementById('depTxId').value.trim();
@@ -243,14 +254,12 @@
         alert("እባክዎ ትክክለኛ የብር መጠን እና Transaction ID ያስገቡ!");
         return;
       }
-      db.ref('deposits').push({
-        userId: userId,
-        userName: userName,
-        amount: Number(amount),
-        txId: txId,
-        status: 'pending',
-        time: Date.now()
-      });
+      if (db) {
+        db.ref('deposits').push({
+          userId: userId, userName: userName, amount: Number(amount),
+          txId: txId, status: 'pending', time: Date.now()
+        });
+      }
       alert("የዲፖዚት ጥያቄዎ ተልኳል! አድሚኑ እንዳረጋገጠ ሂሳብዎ ይጨምራል።");
       closeModal('depModal');
     }
@@ -267,15 +276,14 @@
         return;
       }
       userBalance -= amount;
-      db.ref('users/' + userId + '/balance').set(userBalance);
-      db.ref('withdrawals').push({
-        userId: userId,
-        userName: userName,
-        amount: amount,
-        phone: phone,
-        status: 'pending',
-        time: Date.now()
-      });
+      document.getElementById('balDisplay').innerText = userBalance;
+      if (db) {
+        db.ref('users/' + userId + '/balance').set(userBalance);
+        db.ref('withdrawals').push({
+          userId: userId, userName: userName, amount: amount,
+          phone: phone, status: 'pending', time: Date.now()
+        });
+      }
       alert("የወጪ ጥያቄዎ ተልኳል! በጥቂት ደቂቃዎች ውስጥ ይላክልዎታል።");
       closeModal('witModal');
     }
@@ -305,6 +313,7 @@
     }
 
     function listenToRoom() {
+      if (!db) return;
       db.ref(`rooms/${currentRoom}/bookedCartelas`).on('value', (snap) => {
         bookedCartelas = snap.val() || {};
         const count = Object.keys(bookedCartelas).length;
@@ -424,13 +433,16 @@
       }
 
       userBalance -= totalCost;
-      await db.ref('users/' + userId + '/balance').set(userBalance);
+      document.getElementById('balDisplay').innerText = userBalance;
+      document.getElementById('selBalLabel').innerText = userBalance;
 
-      for (let cNum of selectedCartelas) {
-        await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
-          userId: userId,
-          userName: userName
-        });
+      if (db) {
+        await db.ref('users/' + userId + '/balance').set(userBalance);
+        for (let cNum of selectedCartelas) {
+          await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
+            userId: userId, userName: userName
+          });
+        }
       }
 
       const btn = document.getElementById('confirmBtn');
@@ -454,19 +466,30 @@
           clearInterval(autoCallerInterval);
           return;
         }
-        db.ref(`rooms/${currentRoom}/calledNumbers`).transaction((currentList) => {
-          let list = Array.isArray(currentList) ? [...currentList] : (currentList ? Object.values(currentList) : []);
-          if (list.length >= 75) return;
-          const available = [];
-          for (let i = 1; i <= 75; i++) {
-            if (!list.includes(i)) available.push(i);
+        if (db) {
+          db.ref(`rooms/${currentRoom}/calledNumbers`).transaction((currentList) => {
+            let list = Array.isArray(currentList) ? [...currentList] : (currentList ? Object.values(currentList) : []);
+            if (list.length >= 75) return;
+            const available = [];
+            for (let i = 1; i <= 75; i++) {
+              if (!list.includes(i)) available.push(i);
+            }
+            if (available.length > 0) {
+              list.push(available[Math.floor(Math.random() * available.length)]);
+            }
+            return list;
+          });
+        } else {
+          if (calledNumbers.length < 75) {
+            const available = [];
+            for (let i = 1; i <= 75; i++) {
+              if (!calledNumbers.includes(i)) available.push(i);
+            }
+            calledNumbers.push(available[Math.floor(Math.random() * available.length)]);
+            applyCalledNumbersUI();
+            renderActivePlayCards();
           }
-          if (available.length > 0) {
-            const nextNum = available[Math.floor(Math.random() * available.length)];
-            list.push(nextNum);
-          }
-          return list;
-        });
+        }
       }, 3500);
     }
 
@@ -487,7 +510,7 @@
       if (!container) return;
       container.innerHTML = '';
 
-      const autoMark = document.getElementById('autoMarkToggle')?.checked;
+      const autoMark = document.getElementById('autoMarkToggle') && document.getElementById('autoMarkToggle').checked;
 
       selectedCartelas.forEach(cNum => {
         const matrix = generateCartelaNumbers(Number(cNum));
@@ -540,7 +563,7 @@
       }
     }
 
-    function claimBingo(cNum) {
+    window.claimBingo = function(cNum) {
       const matrix = generateCartelaNumbers(Number(cNum));
       const isHit = (r, c) => matrix[r][c] === 'FREE' || calledNumbers.includes(Number(matrix[r][c]));
 
@@ -557,14 +580,16 @@
         const count = Object.keys(bookedCartelas).length || 1;
         const prize = Math.floor(count * entryFee * 0.8);
         userBalance += prize;
-        db.ref('users/' + userId + '/balance').set(userBalance);
+        if (db) {
+          db.ref('users/' + userId + '/balance').set(userBalance);
+          db.ref(`rooms/${currentRoom}`).remove();
+        }
         alert(`🎉 እንኳን ደስ አለዎት! ቢንጎ አሸንፈዋል! ${prize} ብር ወደ ሂሳብዎ ገብቷል።`);
-        db.ref(`rooms/${currentRoom}`).remove();
         leaveGame();
       } else {
         alert("❌ ገና ቢንጎ አልሞላም! የተጠሩ ቁጥሮች አንድ መስመር መሙላታቸውን ያረጋግጡ።");
       }
-    }
+    };
 
     function leaveGame() {
       if (selectionTimerInterval) clearInterval(selectionTimerInterval);
