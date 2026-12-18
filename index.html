@@ -130,7 +130,7 @@
     </div>
   </div>
 
-  <!-- 3. ACTIVE GAME SCREEN (SHOWS LIVE CALLED NUMBERS TO EVERYONE) -->
+  <!-- 3. ACTIVE GAME SCREEN -->
   <div id="gameScreen" class="hidden">
     <div class="game-stats">
       <div class="stat-box">ተጫዋቾች<span id="statPlayers">1</span></div>
@@ -241,6 +241,8 @@
     let mainLoopInterval = null;
     let isWinnerShowing = false;
     let localEndTime = 0;
+    let lastLocalCallTime = 0;
+    let localRoundNum = 1;
 
     function showToast(msg) {
       const box = document.getElementById('toastBox');
@@ -325,6 +327,7 @@
         return;
       }
       userBalance -= amount;
+      document.getElementById('balDisplay').innerText = userBalance;
       if (db) {
         db.ref('users/' + userId + '/balance').set(userBalance);
         db.ref('withdrawals').push({
@@ -416,7 +419,28 @@
       document.getElementById('selDerash').innerText = derash;
       document.getElementById('statPlayers').innerText = count;
       document.getElementById('statDerash').innerText = derash + ' ETB';
-      document.getElementById('statRound').innerText = '#' + (roomData.roundNumber || 1);
+      document.getElementById('statRound').innerText = '#' + (roomData.roundNumber || localRoundNum);
+    }
+
+    function resetToSelectionUI() {
+      isWinnerShowing = false;
+      selectedCartelas = [];
+      bookedCartelas = {};
+      calledNumbers = [];
+      localEndTime = Date.now() + 30000;
+
+      const btn = document.getElementById('confirmBtn');
+      if (btn) {
+        btn.innerText = `✅ ካርቴላ አረጋግጥ`;
+        btn.disabled = false;
+        btn.style.background = '';
+      }
+
+      document.getElementById('winnerModal').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('selectionScreen').classList.remove('hidden');
+      updateStatsDisplay();
+      updateSelectionUI();
     }
 
     function enterRoom(room, fee) {
@@ -486,7 +510,6 @@
             document.getElementById('selectionScreen').classList.remove('hidden');
           } 
           else if (roomData.status === 'playing') {
-            // ሁሉም ተጫዋቾች የሚወጡ ቁጥሮችን (Game Screen) በቀጥታ ያያሉ!
             document.getElementById('winnerModal').classList.add('hidden');
             document.getElementById('selectionScreen').classList.add('hidden');
             document.getElementById('gameScreen').classList.remove('hidden');
@@ -495,7 +518,7 @@
             if (mySaved.length > 0) checkAutoBingo();
           } 
           else if (roomData.status === 'ended' && roomData.winner) {
-            showWinnerAndAutoRestart(roomData.winner);
+            showWinnerAndAutoRestart(roomData.winner, false);
           }
         });
       }
@@ -504,15 +527,18 @@
       mainLoopInterval = setInterval(() => {
         const now = Date.now();
 
-        // Fallback if Firebase fails to connect
+        // 1. Offline / Local Mode (If Firebase hasn't responded yet)
         if (!db || !roomData.status) {
+          if (isWinnerShowing) return;
           const rem = Math.ceil((localEndTime - now) / 1000);
           if (rem > 0) {
             document.getElementById('selTimer').innerText = rem + 's';
           } else {
             document.getElementById('selectionScreen').classList.add('hidden');
             document.getElementById('gameScreen').classList.remove('hidden');
-            if (calledNumbers.length < 75) {
+            // ፍጥነቱን በየ 4 ሰከንዱ (4000ms) አንድ ቁጥር እንዲጠራ ተስተካክሏል
+            if (now - lastLocalCallTime >= 4000 && calledNumbers.length < 75) {
+              lastLocalCallTime = now;
               const avail = [];
               for (let i = 1; i <= 75; i++) if (!calledNumbers.includes(i)) avail.push(i);
               calledNumbers.push(avail[Math.floor(Math.random() * avail.length)]);
@@ -524,6 +550,7 @@
           return;
         }
 
+        // 2. Online Synced Firebase Mode
         const roomRef = db.ref(`rooms/${currentRoom}`);
 
         if (roomData.status === 'selecting') {
@@ -540,10 +567,11 @@
           }
         } 
         else if (roomData.status === 'playing') {
-          if (now - (roomData.lastCallTime || 0) >= 3500) {
+          // በየ 4 ሰከንዱ (4000ms) አንድ ቁጥር ይጠራል
+          if (now - (roomData.lastCallTime || 0) >= 4000) {
             roomRef.transaction((curr) => {
               if (!curr || curr.status !== 'playing') return curr;
-              if (Date.now() - (curr.lastCallTime || 0) < 3300) return;
+              if (Date.now() - (curr.lastCallTime || 0) < 3800) return;
 
               let list = !curr.calledNumbers ? [] : (Array.isArray(curr.calledNumbers) ? [...curr.calledNumbers] : Object.values(curr.calledNumbers));
               if (list.length >= 75) {
@@ -583,7 +611,7 @@
       }, 1000);
     }
 
-    function showWinnerAndAutoRestart(winner) {
+    function showWinnerAndAutoRestart(winner, isLocalFallback) {
       if (isWinnerShowing) return;
       isWinnerShowing = true;
       document.getElementById('winnerDetailsText').innerHTML = 
@@ -591,6 +619,20 @@
         `ካርቴላ ቁጥር፦ <strong>#${winner.card}</strong><br>` +
         `የተሸለመው ደራሽ፦ <strong style="color:#00e676;">${winner.prize} ብር</strong>`;
       document.getElementById('winnerModal').classList.remove('hidden');
+
+      if (isLocalFallback) {
+        let sec = 5;
+        document.getElementById('nextRoundCountdown').innerText = sec;
+        const cd = setInterval(() => {
+          sec--;
+          document.getElementById('nextRoundCountdown').innerText = Math.max(0, sec);
+          if (sec <= 0) {
+            clearInterval(cd);
+            localRoundNum++;
+            resetToSelectionUI();
+          }
+        }, 1000);
+      }
     }
 
     function buildSelectionGrid() {
@@ -660,13 +702,18 @@
         return;
       }
 
-      if (totalCost > 0 && db) {
+      if (totalCost > 0) {
         userBalance -= totalCost;
-        await db.ref('users/' + userId + '/balance').set(userBalance);
-        for (let cNum of newCartelas) {
-          await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
-            userId: userId, userName: userName
-          });
+        document.getElementById('balDisplay').innerText = userBalance;
+        document.getElementById('selBalLabel').innerText = userBalance;
+
+        if (db) {
+          await db.ref('users/' + userId + '/balance').set(userBalance);
+          for (let cNum of newCartelas) {
+            await db.ref(`rooms/${currentRoom}/bookedCartelas/${cNum}`).set({
+              userId: userId, userName: userName
+            });
+          }
         }
       }
 
@@ -753,7 +800,7 @@
           try {
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(`${getL(last)} ${last}`);
-            utter.rate = 1.1;
+            utter.rate = 1.0;
             window.speechSynthesis.speak(utter);
           } catch (e) {}
         }
@@ -781,7 +828,7 @@
     }
 
     function checkAutoBingo() {
-      if (roomData.status !== 'playing') return;
+      if (isWinnerShowing) return;
       const autoMark = document.getElementById('autoMarkToggle')?.checked;
       if (!autoMark) return;
 
@@ -794,21 +841,29 @@
     }
 
     function declareWinner(cNum) {
-      if (!db || roomData.status !== 'playing') return;
+      if (isWinnerShowing) return;
       const count = Math.max(Object.keys(bookedCartelas).length, selectedCartelas.length, 1);
       const prize = Math.floor(count * entryFee * 0.8);
 
-      db.ref(`rooms/${currentRoom}`).transaction((curr) => {
-        if (!curr || curr.status !== 'playing') return curr;
-        curr.status = 'ended';
-        curr.winner = { name: userName, userId: userId, card: cNum, prize: prize };
-        curr.restartTime = Date.now() + 5000;
-        return curr;
-      }, (err, committed) => {
-        if (committed) {
-          db.ref('users/' + userId + '/balance').transaction((bal) => (bal || 0) + prize);
-        }
-      });
+      if (db && roomData.status === 'playing') {
+        db.ref(`rooms/${currentRoom}`).transaction((curr) => {
+          if (!curr || curr.status !== 'playing') return curr;
+          curr.status = 'ended';
+          curr.winner = { name: userName, userId: userId, card: cNum, prize: prize };
+          curr.restartTime = Date.now() + 5000;
+          return curr;
+        }, (err, committed) => {
+          if (committed) {
+            db.ref('users/' + userId + '/balance').transaction((bal) => (bal || 0) + prize);
+          }
+        });
+      } else {
+        userBalance += prize;
+        document.getElementById('balDisplay').innerText = userBalance;
+        document.getElementById('selBalLabel').innerText = userBalance;
+        if (db) db.ref('users/' + userId + '/balance').set(userBalance);
+        showWinnerAndAutoRestart({ name: userName, card: cNum, prize: prize }, true);
+      }
     }
 
     window.claimBingo = function(cNum) {
