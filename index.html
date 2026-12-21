@@ -352,41 +352,54 @@
       closeModal('witModal');
     }
 
-    function openAdminPanel() {
-      openModal('adminModal');
-      if (!db) return;
+     function openAdminPanel() {
+    openModal('adminModal');
+    if (!db) return;
 
-      db.ref('deposits').orderByChild('status').equalTo('pending').on('value', (snap) => {
+    // 1. የዲፖዚት ጥያቄዎችን በቀጥታ ማምጣት (ያለ Index ገደብ)
+    db.ref('deposits').on('value', (snap) => {
         const box = document.getElementById('adminDepositsList');
+        if (!box) return;
         box.innerHTML = '';
-        if (!snap.exists()) { box.innerHTML = '<p style="font-size:12px;color:#aaa;">ምንም አዲስ ጥያቄ የለም</p>'; return; }
+        let hasPending = false;
         snap.forEach((child) => {
-          const d = child.val();
-          box.innerHTML += `
-            <div class="admin-item">
-              <strong>${d.userName}</strong> (ID: ${d.userId})<br>
-              መጠን: <strong style="color:#00e676;">${d.amount} ብር</strong> | TxID: ${d.txId}<br>
-              <button onclick="approveDeposit('${child.key}', '${d.userId}', ${d.amount})" style="background:#00a859;color:white;border:none;padding:5px 10px;border-radius:5px;margin-top:5px;">✅ Approve</button>
-              <button onclick="rejectRequest('deposits', '${child.key}')" style="background:#d9534f;color:white;border:none;padding:5px 10px;border-radius:5px;margin-top:5px;">❌ Reject</button>
-            </div>`;
+            const d = child.val();
+            if (d && d.status === 'pending') {
+                hasPending = true;
+                box.innerHTML += `
+                    <div class="admin-item">
+                        <strong>${d.userName || 'User'}</strong> (ID: ${d.userId})<br>
+                        መጠን: <strong style="color:#00e676;">${d.amount} ETB</strong> | TxID: <code>${d.txId}</code><br>
+                        <button onclick="approveDeposit('${child.key}', '${d.userId}', ${d.amount})" style="background:#00c853; color:white; padding:5px 10px; border:none; border-radius:4px; margin-top:5px;">✅ አጽድቅ</button>
+                        <button onclick="rejectRequest('deposits', '${child.key}')" style="background:#e6194b; color:white; padding:5px 10px; border:none; border-radius:4px; margin-top:5px;">❌ ሰርዝ</button>
+                    </div>`;
+            }
         });
-      });
+        if (!hasPending) box.innerHTML = '<p style="color:#8c98d4;">ምንም አዲስ የዲፖዚት ጥያቄ የለም</p>';
+    });
 
-      db.ref('withdrawals').orderByChild('status').equalTo('pending').on('value', (snap) => {
+    // 2. የወጪ (Withdraw) ጥያቄዎችን በቀጥታ ማምጣት
+    db.ref('withdrawals').on('value', (snap) => {
         const box = document.getElementById('adminWithdrawalsList');
+        if (!box) return;
         box.innerHTML = '';
-        if (!snap.exists()) { box.innerHTML = '<p style="font-size:12px;color:#aaa;">ምንም አዲስ ጥያቄ የለም</p>'; return; }
+        let hasPending = false;
         snap.forEach((child) => {
-          const w = child.val();
-          box.innerHTML += `
-            <div class="admin-item">
-              <strong>${w.userName}</strong> | ስልክ: <strong style="color:#ffd700;">${w.phone}</strong><br>
-              መጠን: <strong style="color:#ff7b00;">${w.amount} ብር</strong><br>
-              <button onclick="approveWithdraw('${child.key}')" style="background:#00a859;color:white;border:none;padding:5px 10px;border-radius:5px;margin-top:5px;">✅ ተልኳል (Done)</button>
-            </div>`;
+            const w = child.val();
+            if (w && w.status === 'pending') {
+                hasPending = true;
+                box.innerHTML += `
+                    <div class="admin-item">
+                        <strong>${w.userName || 'User'}</strong><br>
+                        መጠን: <strong style="color:#ffd700;">${w.amount} ETB</strong> | ስልክ: <strong>${w.phone}</strong><br>
+                        <button onclick="approveWithdraw('${child.key}')" style="background:#00c853; color:white; padding:5px 10px; border:none; border-radius:4px; margin-top:5px;">✅ ተከፍሏል</button>
+                        <button onclick="rejectRequest('withdrawals', '${child.key}')" style="background:#e6194b; color:white; padding:5px 10px; border:none; border-radius:4px; margin-top:5px;">❌ ሰርዝ</button>
+                    </div>`;
+            }
         });
-      });
-    }
+        if (!hasPending) box.innerHTML = '<p style="color:#8c98d4;">ምንም አዲስ የወጪ ጥያቄ የለም</p>';
+    });
+}
 
     window.approveDeposit = function(key, uid, amt) {
       db.ref('users/' + uid + '/balance').transaction((bal) => (bal || 0) + amt);
