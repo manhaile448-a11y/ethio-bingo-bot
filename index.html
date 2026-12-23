@@ -396,13 +396,17 @@ body {
       if (!amount || amount <= 0 || !txId) {
         showToast("እባክዎ ትክክለኛ መጠን እና Transaction ID ያስገቡ!");
         return;
-      }
-      if (db) {
+      }     if (db) 
+      {
         db.ref('deposits').push({
-          userId: userId, userName: userName, amount: amount,
-          txId: txId, status: 'pending', time: Date.now()
+            userId: userId,
+            userName: userName,
+            amount: amount,
+            txId: txId,
+            status: 'pending',
+            time: Date.now()
         });
-      }
+    }
       showToast("✅ የዲፖዚት ጥያቄዎ ተልኳል!");
       closeModal('depModal');
     }
