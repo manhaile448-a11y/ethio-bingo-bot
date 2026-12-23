@@ -482,29 +482,7 @@ body {
         if (count === 0) box.innerHTML = '<p style="color:#aaa; padding:10px;">ምንም አዲስ የወጪ ጥያቄ የለም</p>';
     });
 }
-
-    // 2. የወጪ (Withdraw) ጥያቄዎችን በቀጥታ ማምጣት
-    db.ref('withdrawals').on('value', (snap) => {
-        const box = document.getElementById('adminWithdrawalsList');
-        if (!box) return;
-        box.innerHTML = '';
-        let hasPending = false;
-        snap.forEach((child) => {
-            const w = child.val();
-            if (w && w.status === 'pending') {
-                hasPending = true;
-                box.innerHTML += `
-                    <div class="admin-item">
-                        <strong>${w.userName || 'User'}</strong><br>
-                        መጠን: <strong style="color:#ffd700;">${w.amount} ETB</strong> | ስልክ: <strong>${w.phone}</strong><br>
-                        <button onclick="approveWithdraw('${child.key}')" style="background:#00c853; color:white; padding:5px 10px; border:none; border-radius:4px; margin-top:5px;">✅ ተከፍሏል</button>
-                        <button onclick="rejectRequest('withdrawals', '${child.key}')" style="background:#e6194b; color:white; padding:5px 10px; border:none; border-radius:4px; margin-top:5px;">❌ ሰርዝ</button>
-                    </div>`;
-            }
-        });
-        if (!hasPending) box.innerHTML = '<p style="color:#8c98d4;">ምንም አዲስ የወጪ ጥያቄ የለም</p>';
-    });
-}
+ 
 
     window.approveDeposit = function(key, uid, amt) {
       db.ref('users/' + uid + '/balance').transaction((bal) => (bal || 0) + amt);
